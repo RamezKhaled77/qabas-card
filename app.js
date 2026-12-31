@@ -1,4 +1,4 @@
-import { buildExportFilename } from "./lib/card-logic.mjs";
+import { buildExportFilename, wrapText } from "./lib/card-logic.mjs";
 
 let cards = [];
 const $ = (id) => document.getElementById(id);
@@ -79,17 +79,7 @@ if (window.claude && window.claude.use)
     .catch(() => {});
 
 function wrap(x, text, max) {
-  const lines = [];
-  let line = "";
-  for (const word of text.split(/\s+/)) {
-    const test = line ? line + " " + word : word;
-    if (line && x.measureText(test).width > max) {
-      lines.push(line);
-      line = word;
-    } else line = test;
-  }
-  lines.push(line);
-  return lines;
+  return wrapText((t) => x.measureText(t).width, text, max);
 }
 
 function paint(c) {
