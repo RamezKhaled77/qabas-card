@@ -72,7 +72,31 @@ if (!SIZES[size]) size = "post";
 let face = load("qabas-face", "Amiri"),
   scale = Number(load("qabas-scale", "100")) || 100,
   weight = load("qabas-weight", "400"),
-  selectedCategory = load("qabas-category", ALL_CATEGORIES);
+  selectedCategory = load("qabas-category", ALL_CATEGORIES),
+  themePref = load("qabas-theme", "");
+
+function getEffectiveTheme() {
+  if (themePref === "dark" || themePref === "light") return themePref;
+  return window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+function applyTheme() {
+  const effective = getEffectiveTheme();
+  if (themePref === "dark" || themePref === "light") {
+    document.documentElement.setAttribute("data-theme", themePref);
+  }
+  const btn = $("theme");
+  if (btn) {
+    const isDark = effective === "dark";
+    btn.setAttribute("aria-pressed", String(isDark));
+    btn.textContent = isDark ? "وضع نهاري" : "وضع ليلي";
+  }
+}
+
+applyTheme();
 $("face").value = face;
 if ($("face").selectedIndex < 0) $("face").value = face = "Amiri";
 $("scale").value = scale;
@@ -312,6 +336,11 @@ $("bold").onclick = () => {
   keep("qabas-weight", weight);
   $("bold").setAttribute("aria-pressed", weight === "700");
   render();
+};
+$("theme").onclick = () => {
+  themePref = getEffectiveTheme() === "dark" ? "light" : "dark";
+  keep("qabas-theme", themePref);
+  applyTheme();
 };
 
 $("save").onclick = async () => {
