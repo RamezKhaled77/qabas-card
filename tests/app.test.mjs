@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildExportFilename, wrapText } from "../lib/card-logic.mjs";
+import {
+  buildCardUrlSearch,
+  buildExportFilename,
+  findCardIndexByIdParam,
+  wrapText,
+} from "../lib/card-logic.mjs";
 
 const charMeasure = (t) => t.length;
 
@@ -54,5 +59,29 @@ describe("wrapText", () => {
     const text = "word1 word2 word3 word4 word5";
     const lines = wrapText(charMeasure, text, 12);
     assert.deepEqual(lines, ["word1 word2", "word3 word4", "word5"]);
+  });
+});
+
+describe("URL card id helpers", () => {
+  const sample = [
+    { id: 2, category: "رزق", text: "أ", source: "م" },
+    { id: 42, category: "صبر", text: "ب", source: "م" },
+  ];
+
+  it("finds index matching valid ?id= query param", () => {
+    assert.equal(findCardIndexByIdParam(sample, "?id=42"), 1);
+    assert.equal(findCardIndexByIdParam(sample, "?foo=bar&id=2"), 0);
+  });
+
+  it("returns -1 for missing, invalid, or unknown ids", () => {
+    assert.equal(findCardIndexByIdParam(sample, ""), -1);
+    assert.equal(findCardIndexByIdParam(sample, "?id=abc"), -1);
+    assert.equal(findCardIndexByIdParam(sample, "?id=0"), -1);
+    assert.equal(findCardIndexByIdParam(sample, "?id=999"), -1);
+  });
+
+  it("updates ?id= while preserving other query parameters", () => {
+    assert.equal(buildCardUrlSearch("", 42), "?id=42");
+    assert.equal(buildCardUrlSearch("?foo=bar&id=2", 42), "?foo=bar&id=42");
   });
 });
