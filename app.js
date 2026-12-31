@@ -387,6 +387,24 @@ $("save").onclick = async () => {
   $("note").textContent = "اضغط مطولاً على الصورة اللي تحت واحفظها";
 };
 
+async function copyCardText() {
+  if (!cards.length) return;
+  const c = cards[i],
+    text = c.text + "\n" + c.source;
+  try {
+    await navigator.clipboard.writeText(text);
+    $("note").classList.remove("error");
+    $("note").setAttribute("role", "status");
+    $("note").textContent = "اتنسخ النص ومعاه المصدر";
+  } catch (e) {
+    $("note").classList.add("error");
+    $("note").setAttribute("role", "alert");
+    $("note").textContent = "تعذّر نسخ النص هنا";
+  }
+}
+
+$("copy").onclick = copyCardText;
+
 $("share").onclick = async () => {
   if (!cards.length) return;
   const c = cards[i],
@@ -399,13 +417,33 @@ $("share").onclick = async () => {
       if (e.name === "AbortError") return;
     }
   }
-  try {
-    await navigator.clipboard.writeText(text);
-    $("note").textContent = "اتنسخ النص ومعاه المصدر";
-  } catch (e) {
-    $("note").textContent = "المشاركة مش متاحة هنا، استخدم حفظ كصورة";
-  }
+  await copyCardText();
 };
+
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const target = e.target;
+  const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+  if (
+    tag === "input" ||
+    tag === "select" ||
+    tag === "textarea" ||
+    (target && target.isContentEditable)
+  ) {
+    return;
+  }
+  if (e.code === "Space" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    nextCard();
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    prevCard();
+  } else if (e.key === "s" || e.key === "S") {
+    $("save").click();
+  } else if (e.key === "c" || e.key === "C") {
+    copyCardText();
+  }
+});
 
 function showLoadError(err) {
   console.error("Failed to load data/cards.json:", err);
