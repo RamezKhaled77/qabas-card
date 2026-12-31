@@ -87,7 +87,11 @@ nav button {
   padding: 14px;
 }
 #next {
-  grid-column: 1/-1;
+  grid-column: auto;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 button:focus-visible {
   outline: 3px solid var(--gold);

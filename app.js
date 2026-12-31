@@ -1,4 +1,9 @@
-import { buildExportFilename, wrapText } from "./lib/card-logic.mjs";
+import {
+  buildCardUrlSearch,
+  buildExportFilename,
+  findCardIndexByIdParam,
+  wrapText,
+} from "./lib/card-logic.mjs";
 
 let cards = [];
 const $ = (id) => document.getElementById(id);
@@ -53,7 +58,8 @@ const keep = (k, v) => {
 };
 let i = 0,
   downloads = null,
-  ticket = 0;
+  ticket = 0,
+  cardHistory = [];
 let look = load("qabas-look", "classic"),
   size = load("qabas-size", "post");
 if (!PALETTE[look]) look = "classic";
@@ -200,6 +206,33 @@ document.querySelectorAll("[data-size]").forEach(
     }),
 );
 
+function updateHistoryButtons() {
+  const prevBtn = $("prev");
+  if (prevBtn) prevBtn.disabled = cardHistory.length <= 1;
+}
+
+function syncUrlCardId(cardId) {
+  try {
+    if (!window.history || !window.history.replaceState) return;
+    const search = buildCardUrlSearch(window.location.search, cardId);
+    const nextUrl = `${window.location.pathname}${search}${window.location.hash || ""}`;
+    window.history.replaceState(null, "", nextUrl);
+  } catch (e) {}
+}
+
+function showCard(index, { pushHistory = true, note = "" } = {}) {
+  i = index;
+  if (pushHistory && cardHistory[cardHistory.length - 1] !== i) {
+    cardHistory.push(i);
+  }
+  updateHistoryButtons();
+  syncUrlCardId(cards[i].id);
+  $("note").classList.remove("error");
+  $("note").setAttribute("role", "status");
+  $("note").textContent = note;
+  render();
+}
+
 function nextCard() {
   if (!cards.length) return;
   const last = seen[seen.length - 1];
@@ -211,17 +244,23 @@ function nextCard() {
     left = all.filter((n) => cards[n].id !== last);
     if (!left.length) left = all;
   }
-  i = left[Math.floor(Math.random() * left.length)];
-  seen.push(cards[i].id);
+  const chosen = left[Math.floor(Math.random() * left.length)];
+  seen.push(cards[chosen].id);
   keep("qabas-seen", JSON.stringify(seen));
-  $("note").classList.remove("error");
-  $("note").setAttribute("role", "status");
-  $("note").textContent = restart
-    ? "شفت كل الكروت، وبدأنا لفة جديدة"
-    : "";
-  render();
+  showCard(chosen, {
+    note: restart ? "شفت كل الكروت، وبدأنا لفة جديدة" : "",
+  });
 }
+
+function prevCard() {
+  if (cardHistory.length <= 1) return;
+  cardHistory.pop();
+  const prevIndex = cardHistory[cardHistory.length - 1];
+  showCard(prevIndex, { pushHistory: false, note: "" });
+}
+
 $("next").onclick = nextCard;
+$("prev").onclick = prevCard;
 $("face").onchange = () => {
   face = $("face").value;
   keep("qabas-face", face);
@@ -327,7 +366,17 @@ async function init() {
     cards = data;
     const validIds = new Set(cards.map((c) => c.id));
     seen = seen.filter((id) => validIds.has(id));
-    nextCard();
+    const linkedIndex = findCardIndexByIdParam(cards, window.location.search);
+    if (linkedIndex >= 0) {
+      const linkedId = cards[linkedIndex].id;
+      if (!seen.includes(linkedId)) {
+        seen.push(linkedId);
+        keep("qabas-seen", JSON.stringify(seen));
+      }
+      showCard(linkedIndex);
+    } else {
+      nextCard();
+    }
   } catch (err) {
     showLoadError(err);
   }
