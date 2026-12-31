@@ -101,6 +101,9 @@ nav button {
 #next {
   grid-column: auto;
 }
+#copy {
+  grid-column: 1/-1;
+}
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
