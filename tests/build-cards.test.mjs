@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 
 import {
   buildCardsFromCsv,
+  buildCardsWithWarnings,
   DEFAULT_OUTPUT_PATH,
   DEFAULT_SHEET_URL,
   parseArgs,
@@ -117,6 +118,44 @@ describe("buildCardsFromCsv", () => {
 
     const csvAlpha = `${HEADER}\nabc,تمام,عالية,نص,مصدر,صبر`;
     assert.throws(() => buildCardsFromCsv(csvAlpha), /invalid or missing id/i);
+
+    const csvZero = `${HEADER}\n0,تمام,عالية,نص,مصدر,صبر`;
+    assert.throws(() => buildCardsFromCsv(csvZero), /positive integer/i);
+  });
+
+  it("sorts output cards ascending by id", () => {
+    const csv = [
+      HEADER,
+      "20,تمام,عالية,نص 20,مصدر,صبر",
+      "5,تمام,عالية,نص 5,مصدر,رزق",
+      "12,تمام,عالية,نص 12,مصدر,دعاء",
+    ].join("\n");
+    assert.deepEqual(
+      buildCardsFromCsv(csv).map((c) => c.id),
+      [5, 12, 20],
+    );
+  });
+
+  it("preserves spreadsheet row numbers across blank rows in error messages", () => {
+    const csv = [
+      HEADER,
+      "",
+      ",,,,,",
+      "9,تمام,عالية,   ,مصدر,صبر",
+    ].join("\n");
+    assert.throws(() => buildCardsFromCsv(csv), /Row 4 \(id 9\): empty text field/);
+  });
+
+  it("collects non-fatal warnings for duplicate normalized texts and unmatched verse brackets", () => {
+    const csv = [
+      HEADER,
+      "1,تمام,عالية,﴿ آية كريمة,مصدر 1,صبر",
+      "2,تمام,عالية,  ﴿ آية   كريمة ,مصدر 2,صبر",
+    ].join("\n");
+    const { cards, warnings } = buildCardsWithWarnings(csv);
+    assert.equal(cards.length, 2);
+    assert.ok(warnings.some((w) => w.includes("duplicate text")));
+    assert.ok(warnings.some((w) => w.includes("unmatched verse brackets")));
   });
 
   it("fails on empty text field", () => {

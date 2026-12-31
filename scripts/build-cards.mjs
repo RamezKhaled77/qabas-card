@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -19,7 +19,7 @@ export const REQUIRED_COLUMNS = {
  * RFC 4180 CSV parser supporting quoted fields, escaped quotes (""),
  * embedded newlines inside quoted cells, CRLF/LF/CR endings, and UTF-8 BOM.
  */
-export function parseCsv(input) {
+export function parseCsv(input, { keepBlankRows = false } = {}) {
   const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
   const rows = [];
   let row = [];
@@ -72,21 +72,54 @@ export function parseCsv(input) {
     rows.push(row);
   }
 
-  return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+  return keepBlankRows
+    ? rows
+    : rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+}
+
+function normalizeForWarning(text) {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function collectWarnings(cards) {
+  const warnings = [];
+  const seenTexts = new Map();
+
+  for (const card of cards) {
+    const norm = normalizeForWarning(card.text);
+    if (seenTexts.has(norm)) {
+      warnings.push(
+        `Warning: card id ${card.id} has duplicate text matching id ${seenTexts.get(norm)}.`,
+      );
+    } else {
+      seenTexts.set(norm, card.id);
+    }
+
+    const opens = (card.text.match(/﴿/g) || []).length;
+    const closes = (card.text.match(/﴾/g) || []).length;
+    if (opens !== closes) {
+      warnings.push(
+        `Warning: card id ${card.id} has unmatched verse brackets (﴿: ${opens}, ﴾: ${closes}).`,
+      );
+    }
+  }
+
+  return warnings;
 }
 
 /**
- * Parses CSV text, validates headers and approved rows, and returns card objects.
- * Fails strictly on missing columns, invalid/duplicate id, empty text/source,
- * or zero rows matching APPROVED_STATUS ("تمام").
+ * Parses CSV text, validates headers and approved rows, preserves actual
+ * spreadsheet row numbers in error messages, sorts output by id ascending,
+ * and collects non-fatal review warnings.
  */
-export function buildCardsFromCsv(csvText) {
-  const rows = parseCsv(csvText);
-  if (!rows.length) {
+export function buildCardsWithWarnings(csvText) {
+  const rows = parseCsv(csvText, { keepBlankRows: true });
+  const headerIndex = rows.findIndex((r) => r.some((cell) => cell.trim() !== ""));
+  if (headerIndex === -1) {
     throw new Error("CSV is empty (missing header row).");
   }
 
-  const headers = rows[0].map((h) => h.trim());
+  const headers = rows[headerIndex].map((h) => h.trim());
   const indexByName = new Map();
   headers.forEach((name, idx) => {
     if (name && !indexByName.has(name)) {
@@ -112,8 +145,10 @@ export function buildCardsFromCsv(csvText) {
   const cards = [];
   const seenIds = new Map();
 
-  for (let r = 1; r < rows.length; r++) {
+  for (let r = headerIndex + 1; r < rows.length; r++) {
     const row = rows[r];
+    if (row.every((cell) => cell.trim() === "")) continue;
+
     const rowNum = r + 1;
     const status = (row[idxStatus] ?? "").trim();
     if (status !== APPROVED_STATUS) continue;
@@ -125,8 +160,8 @@ export function buildCardsFromCsv(csvText) {
       );
     }
     const id = Number(rawId);
-    if (!Number.isSafeInteger(id)) {
-      throw new Error(`Row ${rowNum}: id "${rawId}" is not a safe integer.`);
+    if (!Number.isSafeInteger(id) || id < 1) {
+      throw new Error(`Row ${rowNum}: id "${rawId}" must be a positive integer (>= 1).`);
     }
     if (seenIds.has(id)) {
       throw new Error(
@@ -157,7 +192,13 @@ export function buildCardsFromCsv(csvText) {
     throw new Error(`No cards found with status "${APPROVED_STATUS}".`);
   }
 
-  return cards;
+  cards.sort((a, b) => a.id - b.id);
+  const warnings = collectWarnings(cards);
+  return { cards, warnings };
+}
+
+export function buildCardsFromCsv(csvText) {
+  return buildCardsWithWarnings(csvText).cards;
 }
 
 export function parseArgs(argv) {
@@ -197,6 +238,19 @@ async function readSourceCsv({ input, url }) {
   return res.text();
 }
 
+async function writeFileAtomic(targetPath, contents) {
+  const dir = dirname(targetPath);
+  await mkdir(dir, { recursive: true });
+  const tempPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    await writeFile(tempPath, contents, "utf8");
+    await rename(tempPath, targetPath);
+  } catch (err) {
+    await rm(tempPath, { force: true });
+    throw err;
+  }
+}
+
 export async function runBuild(options = {}) {
   const resolved = {
     input: options.input ?? null,
@@ -205,18 +259,20 @@ export async function runBuild(options = {}) {
   };
 
   const csvText = await readSourceCsv(resolved);
-  const cards = buildCardsFromCsv(csvText);
+  const { cards, warnings } = buildCardsWithWarnings(csvText);
 
   const outputPath = resolve(resolved.output);
-  await mkdir(dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, `${JSON.stringify(cards, null, 2)}\n`, "utf8");
+  await writeFileAtomic(outputPath, `${JSON.stringify(cards, null, 2)}\n`);
 
-  return { count: cards.length, outputPath };
+  return { count: cards.length, outputPath, warnings };
 }
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
-  const { count, outputPath } = await runBuild(options);
+  const { count, outputPath, warnings } = await runBuild(options);
+  for (const warning of warnings) {
+    console.warn(warning);
+  }
   console.log(`Wrote ${count} cards to ${outputPath}`);
 }
 
