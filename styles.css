@@ -1,0 +1,133 @@
+:root {
+  --page: #ede5d3;
+  --fg: #1f2a26;
+  --btn: #1e5b4b;
+  --gold: #b8975a;
+  --err: #9b2c2c;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #14201c;
+    --fg: #f7f2e8;
+    --btn: #2b7a65;
+    --err: #f8b4b4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #14201c;
+  --fg: #f7f2e8;
+  --btn: #2b7a65;
+  --err: #f8b4b4;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--fg);
+  font-family: Tajawal, Tahoma, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  gap: 12px;
+}
+h1 {
+  font:
+    400 2.4rem Lalezar,
+    Amiri,
+    serif;
+  margin: 0;
+}
+#card {
+  max-width: 100%;
+  max-height: 68vh;
+  border-radius: 14px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+button {
+  font:
+    700 0.9rem Tajawal,
+    Tahoma,
+    sans-serif;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--gold);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+button[aria-pressed="true"],
+#next {
+  background: var(--btn);
+  border-color: var(--btn);
+  color: #f7f2e8;
+}
+nav {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+nav button {
+  font-size: 1rem;
+  padding: 14px;
+}
+#next {
+  grid-column: 1/-1;
+}
+button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+#note {
+  min-height: 1.5em;
+  margin: 0;
+  text-align: center;
+}
+#note.error {
+  color: var(--err);
+  font-weight: 700;
+}
+#preview {
+  max-width: 100%;
+  width: 320px;
+}
+.type {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+.type label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 700;
+}
+select {
+  font: inherit;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--gold);
+  background: var(--page);
+  color: var(--fg);
+}
+input[type="range"] {
+  width: 130px;
+  accent-color: var(--btn);
+}

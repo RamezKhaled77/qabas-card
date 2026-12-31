@@ -1,0 +1,332 @@
+let cards = [];
+const $ = (id) => document.getElementById(id);
+const SIZES = {
+  post: [1080, 1350],
+  story: [1080, 1920],
+  square: [1080, 1080],
+  wide: [1920, 1080],
+};
+const PALETTE = {
+  classic: {
+    bg: "#f7f2e8",
+    ink: "#1f2a26",
+    soft: "#6b6a5e",
+    accent: "#1e5b4b",
+    top: "#dcd4c2",
+    bottom: "#1e5b4b",
+  },
+  green: {
+    bg: "#1e5b4b",
+    ink: "#f7f2e8",
+    soft: "#d9e2dc",
+    accent: "#e3c68e",
+    top: "#3c8b76",
+    bottom: "#14382f",
+  },
+  frame: {
+    bg: "#f7f2e8",
+    ink: "#1f2a26",
+    soft: "#6b6a5e",
+    accent: "#1e5b4b",
+  },
+  calm: {
+    bg: "#f7f2e8",
+    ink: "#1f2a26",
+    soft: "#6b6a5e",
+    accent: "#1e5b4b",
+    top: "#dcd4c2",
+  },
+};
+const load = (k, d) => {
+  try {
+    return localStorage.getItem(k) || d;
+  } catch (e) {
+    return d;
+  }
+};
+const keep = (k, v) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch (e) {}
+};
+let i = 0,
+  downloads = null,
+  ticket = 0;
+let look = load("qabas-look", "classic"),
+  size = load("qabas-size", "post");
+if (!PALETTE[look]) look = "classic";
+if (!SIZES[size]) size = "post";
+let face = load("qabas-face", "Amiri"),
+  scale = Number(load("qabas-scale", "100")) || 100,
+  weight = load("qabas-weight", "400");
+$("face").value = face;
+if ($("face").selectedIndex < 0) $("face").value = face = "Amiri";
+$("scale").value = scale;
+$("bold").setAttribute("aria-pressed", weight === "700");
+let seen = [];
+try {
+  const saved = JSON.parse(load("qabas-seen", "[]"));
+  if (Array.isArray(saved)) {
+    seen = saved.filter((id) => Number.isInteger(id));
+  }
+} catch (e) {}
+if (window.claude && window.claude.use)
+  window.claude
+    .use("downloads")
+    .then((d) => (downloads = d))
+    .catch(() => {});
+
+function wrap(x, text, max) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    const test = line ? line + " " + word : word;
+    if (line && x.measureText(test).width > max) {
+      lines.push(line);
+      line = word;
+    } else line = test;
+  }
+  lines.push(line);
+  return lines;
+}
+
+function paint(c) {
+  const [W, H] = SIZES[size],
+    p = PALETTE[look],
+    cv = $("card");
+  cv.width = W;
+  cv.height = H;
+  const x = cv.getContext("2d"),
+    m = Math.min(W, H),
+    mid = W / 2;
+  const dot = (cx, cy, r, col) => {
+    x.fillStyle = col;
+    x.beginPath();
+    x.arc(cx, cy, r, 0, 7);
+    x.fill();
+  };
+  x.fillStyle = p.bg;
+  x.fillRect(0, 0, W, H);
+  if (p.top) dot(30, 20, m * 0.24, p.top);
+  if (p.bottom) dot(W, H + m * 0.05, m * 0.27, p.bottom);
+  x.strokeStyle = "#b8975a";
+  x.lineWidth = 3;
+  if (look === "frame") {
+    x.strokeRect(36, 36, W - 72, H - 72);
+    x.strokeRect(54, 54, W - 108, H - 108);
+  }
+  if (look === "classic" || look === "green") {
+    x.beginPath();
+    x.arc(W - 320, 300, 220, -1.45, -0.45);
+    x.stroke();
+  }
+  // الستوري محتاج مسافة أمان فوق وتحت عشان أزرار التطبيقات
+  const head = size === "story" ? 310 : Math.max(150, H * 0.14);
+  const foot = size === "story" ? H - 250 : H - 80;
+  const srcY = foot - 110,
+    areaTop = head + 70,
+    areaH = srcY - 90 - areaTop;
+  x.direction = "rtl";
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.fillStyle = p.accent;
+  x.font = "700 48px Tajawal, Tahoma";
+  x.fillText(c.category, mid, head);
+  const maxW = size === "wide" ? W - 440 : W - 200;
+  const font = (n) => weight + " " + n + "px '" + face + "', serif";
+  const fits = (n) => {
+    x.font = font(n);
+    const l = wrap(x, c.text, maxW);
+    return (
+      l.length * n * 1.85 <= areaH &&
+      l.every((v) => x.measureText(v).width <= maxW)
+    );
+  };
+  let f = Math.round(72 * Math.max(scale / 100, 1));
+  while (f > 24 && !fits(f)) f -= 2;
+  if (scale < 100) f = Math.round((f * scale) / 100);
+  x.font = font(f);
+  const lines = wrap(x, c.text, maxW);
+  const lh = f * 1.85,
+    cy = areaTop + areaH / 2;
+  x.fillStyle = p.ink;
+  lines.forEach((l, n) =>
+    x.fillText(l, mid, cy - ((lines.length - 1) * lh) / 2 + n * lh),
+  );
+  x.fillStyle = "#b8975a";
+  x.fillRect(mid - 40, srcY - 55, 80, 4);
+  x.fillStyle = p.soft;
+  x.font = "36px Tajawal, Tahoma";
+  x.fillText(c.source, mid, srcY, maxW);
+  x.font = "56px Rakkas, serif";
+  x.fillText("قبس", mid, foot);
+  cv.setAttribute(
+    "aria-label",
+    c.category + ": " + c.text + " " + c.source,
+  );
+}
+
+async function render() {
+  if (!cards.length) return;
+  const mine = ++ticket,
+    c = cards[i];
+  $("preview").hidden = true;
+  paint(c);
+  try {
+    await Promise.all([
+      document.fonts.load(weight + " 60px '" + face + "'", c.text),
+      document.fonts.load("40px Tajawal", c.source + c.category),
+      document.fonts.load("56px Rakkas", "قبس"),
+    ]);
+  } catch (e) {}
+  if (mine === ticket) paint(c);
+}
+
+function press(attr, value) {
+  document
+    .querySelectorAll("[data-" + attr + "]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", b.dataset[attr] === value),
+    );
+}
+document.querySelectorAll("[data-look]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      look = b.dataset.look;
+      keep("qabas-look", look);
+      press("look", look);
+      render();
+    }),
+);
+document.querySelectorAll("[data-size]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      size = b.dataset.size;
+      keep("qabas-size", size);
+      press("size", size);
+      render();
+    }),
+);
+
+function nextCard() {
+  if (!cards.length) return;
+  const last = seen[seen.length - 1];
+  const all = cards.map((c, n) => n);
+  let left = all.filter((n) => !seen.includes(cards[n].id));
+  const restart = !left.length;
+  if (restart) {
+    seen = [];
+    left = all.filter((n) => cards[n].id !== last);
+    if (!left.length) left = all;
+  }
+  i = left[Math.floor(Math.random() * left.length)];
+  seen.push(cards[i].id);
+  keep("qabas-seen", JSON.stringify(seen));
+  $("note").classList.remove("error");
+  $("note").setAttribute("role", "status");
+  $("note").textContent = restart
+    ? "شفت كل الكروت، وبدأنا لفة جديدة"
+    : "";
+  render();
+}
+$("next").onclick = nextCard;
+$("face").onchange = () => {
+  face = $("face").value;
+  keep("qabas-face", face);
+  render();
+};
+$("scale").oninput = () => {
+  scale = Number($("scale").value);
+  keep("qabas-scale", String(scale));
+  render();
+};
+$("bold").onclick = () => {
+  weight = weight === "700" ? "400" : "700";
+  keep("qabas-weight", weight);
+  $("bold").setAttribute("aria-pressed", weight === "700");
+  render();
+};
+
+$("save").onclick = async () => {
+  if (!cards.length) return;
+  const cv = $("card");
+  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  if (downloads) {
+    try {
+      await downloads.save({
+        filename: "qabas-" + size + ".png",
+        data: blob,
+      });
+      return;
+    } catch (e) {}
+  }
+  if (!window.claude) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "qabas-" + size + ".png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $("note").textContent =
+      "لو الصورة مانزلتش، اضغط مطولاً على اللي تحت واحفظها";
+    $("preview").src = cv.toDataURL("image/png");
+    $("preview").hidden = false;
+    return;
+  }
+  $("preview").src = cv.toDataURL("image/png");
+  $("preview").hidden = false;
+  $("note").textContent = "اضغط مطولاً على الصورة اللي تحت واحفظها";
+};
+
+$("share").onclick = async () => {
+  if (!cards.length) return;
+  const c = cards[i],
+    text = c.text + "\n" + c.source;
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    $("note").textContent = "اتنسخ النص ومعاه المصدر";
+  } catch (e) {
+    $("note").textContent = "المشاركة مش متاحة هنا، استخدم حفظ كصورة";
+  }
+};
+
+function showLoadError(err) {
+  console.error("Failed to load data/cards.json:", err);
+  const note = $("note");
+  note.classList.add("error");
+  note.setAttribute("role", "alert");
+  note.textContent =
+    window.location.protocol === "file:"
+      ? "تعذّر تحميل الكروت من data/cards.json. افتح الصفحة من خلال سيرفر محلي وجرّب تاني."
+      : "تعذّر تحميل الكروت من data/cards.json. اتأكد إن الملف موجود وجرّب تحدّث الصفحة.";
+}
+
+async function init() {
+  press("look", look);
+  press("size", size);
+  try {
+    const res = await fetch("data/cards.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data) || !data.length) {
+      throw new Error("Invalid cards data");
+    }
+    cards = data;
+    const validIds = new Set(cards.map((c) => c.id));
+    seen = seen.filter((id) => validIds.has(id));
+    nextCard();
+  } catch (err) {
+    showLoadError(err);
+  }
+}
+
+init();
