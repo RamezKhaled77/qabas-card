@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
 import {
@@ -10,6 +11,8 @@ import {
   getUniqueCategories,
   normalizeSeenIds,
   pickNextCard,
+  resolveEffectiveTheme,
+  resolveShortcutAction,
   wrapText,
 } from "../lib/card-logic.mjs";
 
@@ -153,5 +156,60 @@ describe("category and card-cycling helpers", () => {
     assert.equal(step.restarted, true);
     assert.equal(sample[step.index].id, 1);
     assert.deepEqual(step.nextSeenIds, [2, 1]);
+  });
+
+  it("handles single-card category restart without throwing", () => {
+    const pool = getPoolIndicesForCategory(sample, "دعاء"); // only id 2
+    const step = pickNextCard({
+      cards: sample,
+      poolIndices: pool,
+      seenIds: [2],
+      random: () => 0,
+    });
+    assert.equal(step.restarted, true);
+    assert.equal(sample[step.index].id, 2);
+    assert.deepEqual(step.nextSeenIds, [2]);
+  });
+});
+
+describe("theme and shortcut helpers", () => {
+  it("resolves explicit theme preference over system setting", () => {
+    assert.equal(resolveEffectiveTheme("dark", false), "dark");
+    assert.equal(resolveEffectiveTheme("light", true), "light");
+    assert.equal(resolveEffectiveTheme("", true), "dark");
+    assert.equal(resolveEffectiveTheme("", false), "light");
+  });
+
+  it("maps keyboard shortcuts and ignores form controls or modifiers", () => {
+    assert.equal(resolveShortcutAction({ code: "Space", key: " " }), "next");
+    assert.equal(resolveShortcutAction({ key: "ArrowLeft" }), "next");
+    assert.equal(resolveShortcutAction({ key: "ArrowRight" }), "prev");
+    assert.equal(resolveShortcutAction({ key: "s" }), "save");
+    assert.equal(resolveShortcutAction({ key: "C" }), "copy");
+    assert.equal(resolveShortcutAction({ key: "c", ctrlKey: true }), null);
+    assert.equal(resolveShortcutAction({ key: "s", metaKey: true }), null);
+    assert.equal(resolveShortcutAction({ key: " ", code: "Space", tagName: "SELECT" }), null);
+    assert.equal(resolveShortcutAction({ key: "s", tagName: "input" }), null);
+    assert.equal(resolveShortcutAction({ key: "c", isContentEditable: true }), null);
+  });
+});
+
+describe("data/cards.json integrity", () => {
+  it("contains sorted unique positive integer ids and non-empty text/source", async () => {
+    const cards = JSON.parse(await readFile("data/cards.json", "utf8"));
+    assert.ok(Array.isArray(cards) && cards.length > 0);
+    const seen = new Set();
+    let prevId = 0;
+    for (const card of cards) {
+      assert.deepEqual(Object.keys(card), ["id", "category", "text", "source"]);
+      assert.ok(Number.isSafeInteger(card.id) && card.id >= 1);
+      assert.equal(seen.has(card.id), false, `Duplicate id ${card.id}`);
+      assert.ok(card.id > prevId, `Cards not sorted at id ${card.id}`);
+      seen.add(card.id);
+      prevId = card.id;
+      assert.ok(typeof card.text === "string" && card.text.trim().length > 0);
+      assert.ok(typeof card.source === "string" && card.source.trim().length > 0);
+      assert.equal(typeof card.category, "string");
+    }
   });
 });
