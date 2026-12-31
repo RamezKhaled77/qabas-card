@@ -7,6 +7,8 @@ import {
   getUniqueCategories,
   normalizeSeenIds,
   pickNextCard,
+  resolveEffectiveTheme,
+  resolveShortcutAction,
   wrapText,
 } from "./lib/card-logic.mjs";
 
@@ -76,11 +78,11 @@ let face = load("qabas-face", "Amiri"),
   themePref = load("qabas-theme", "");
 
 function getEffectiveTheme() {
-  if (themePref === "dark" || themePref === "light") return themePref;
-  return window.matchMedia &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+  const prefersDark = Boolean(
+    window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  return resolveEffectiveTheme(themePref, prefersDark);
 }
 
 function applyTheme() {
@@ -421,26 +423,25 @@ $("share").onclick = async () => {
 };
 
 document.addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const target = e.target;
-  const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
-  if (
-    tag === "input" ||
-    tag === "select" ||
-    tag === "textarea" ||
-    (target && target.isContentEditable)
-  ) {
-    return;
-  }
-  if (e.code === "Space" || e.key === "ArrowLeft") {
+  const action = resolveShortcutAction({
+    key: e.key,
+    code: e.code,
+    metaKey: e.metaKey,
+    ctrlKey: e.ctrlKey,
+    altKey: e.altKey,
+    tagName: e.target && e.target.tagName ? e.target.tagName : "",
+    isContentEditable: Boolean(e.target && e.target.isContentEditable),
+  });
+  if (!action) return;
+  if (action === "next") {
     e.preventDefault();
     nextCard();
-  } else if (e.key === "ArrowRight") {
+  } else if (action === "prev") {
     e.preventDefault();
     prevCard();
-  } else if (e.key === "s" || e.key === "S") {
+  } else if (action === "save") {
     $("save").click();
-  } else if (e.key === "c" || e.key === "C") {
+  } else if (action === "copy") {
     copyCardText();
   }
 });
