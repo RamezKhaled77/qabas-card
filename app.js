@@ -1,3 +1,5 @@
+import { buildExportFilename } from "./lib/card-logic.mjs";
+
 let cards = [];
 const $ = (id) => document.getElementById(id);
 const SIZES = {
@@ -251,10 +253,18 @@ $("save").onclick = async () => {
   if (!cards.length) return;
   const cv = $("card");
   const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  if (!blob) {
+    const note = $("note");
+    note.classList.add("error");
+    note.setAttribute("role", "alert");
+    note.textContent = "تعذّر إنشاء صورة الكارت، جرّب تاني";
+    return;
+  }
+  const filename = buildExportFilename(cards[i].id, size);
   if (downloads) {
     try {
       await downloads.save({
-        filename: "qabas-" + size + ".png",
+        filename,
         data: blob,
       });
       return;
@@ -263,11 +273,13 @@ $("save").onclick = async () => {
   if (!window.claude) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "qabas-" + size + ".png";
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $("note").classList.remove("error");
+    $("note").setAttribute("role", "status");
     $("note").textContent =
       "لو الصورة مانزلتش، اضغط مطولاً على اللي تحت واحفظها";
     $("preview").src = cv.toDataURL("image/png");
@@ -276,6 +288,8 @@ $("save").onclick = async () => {
   }
   $("preview").src = cv.toDataURL("image/png");
   $("preview").hidden = false;
+  $("note").classList.remove("error");
+  $("note").setAttribute("role", "status");
   $("note").textContent = "اضغط مطولاً على الصورة اللي تحت واحفظها";
 };
 
