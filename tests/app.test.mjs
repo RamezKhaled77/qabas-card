@@ -2,9 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  ALL_CATEGORIES,
   buildCardUrlSearch,
   buildExportFilename,
   findCardIndexByIdParam,
+  getPoolIndicesForCategory,
+  getUniqueCategories,
+  normalizeSeenIds,
+  pickNextCard,
   wrapText,
 } from "../lib/card-logic.mjs";
 
@@ -83,5 +88,70 @@ describe("URL card id helpers", () => {
   it("updates ?id= while preserving other query parameters", () => {
     assert.equal(buildCardUrlSearch("", 42), "?id=42");
     assert.equal(buildCardUrlSearch("?foo=bar&id=2", 42), "?foo=bar&id=42");
+  });
+});
+
+describe("category and card-cycling helpers", () => {
+  const sample = [
+    { id: 1, category: "صبر", text: "أ", source: "م" },
+    { id: 2, category: "دعاء", text: "ب", source: "م" },
+    { id: 3, category: "صبر", text: "ج", source: "م" },
+    { id: 4, category: "", text: "د", source: "م" },
+  ];
+
+  it("extracts unique non-empty sorted categories", () => {
+    const cats = getUniqueCategories(sample);
+    assert.equal(cats.length, 2);
+    assert.ok(cats.includes("صبر"));
+    assert.ok(cats.includes("دعاء"));
+  });
+
+  it("filters indices by category and returns all for ALL_CATEGORIES", () => {
+    assert.deepEqual(getPoolIndicesForCategory(sample, ALL_CATEGORIES), [0, 1, 2, 3]);
+    assert.deepEqual(getPoolIndicesForCategory(sample, "صبر"), [0, 2]);
+    assert.deepEqual(getPoolIndicesForCategory(sample, "غير موجود"), []);
+  });
+
+  it("normalizes seen ids by dropping legacy strings, duplicates, and unknown ids", () => {
+    const valid = new Set([1, 2, 3, 4]);
+    assert.deepEqual(
+      normalizeSeenIds(["old text", 1, 999, 1, 3, 2.5, null], valid),
+      [1, 3],
+    );
+    assert.deepEqual(normalizeSeenIds("not-array", valid), []);
+  });
+
+  it("cycles through a category without duplicates and restarts only that category", () => {
+    const pool = getPoolIndicesForCategory(sample, "صبر"); // ids 1, 3
+    let step = pickNextCard({
+      cards: sample,
+      poolIndices: pool,
+      seenIds: [2], // unrelated card seen in another category
+      random: () => 0,
+    });
+    assert.equal(sample[step.index].id, 1);
+    assert.equal(step.restarted, false);
+    assert.deepEqual(step.nextSeenIds, [2, 1]);
+
+    step = pickNextCard({
+      cards: sample,
+      poolIndices: pool,
+      seenIds: step.nextSeenIds,
+      random: () => 0,
+    });
+    assert.equal(sample[step.index].id, 3);
+    assert.equal(step.restarted, false);
+    assert.deepEqual(step.nextSeenIds, [2, 1, 3]);
+
+    // Exhausted "صبر" -> restarts only "صبر", keeps id 2 in seenIds, avoids repeating lastId (3)
+    step = pickNextCard({
+      cards: sample,
+      poolIndices: pool,
+      seenIds: step.nextSeenIds,
+      random: () => 0,
+    });
+    assert.equal(step.restarted, true);
+    assert.equal(sample[step.index].id, 1);
+    assert.deepEqual(step.nextSeenIds, [2, 1]);
   });
 });

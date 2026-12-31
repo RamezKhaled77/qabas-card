@@ -1,7 +1,12 @@
 import {
+  ALL_CATEGORIES,
   buildCardUrlSearch,
   buildExportFilename,
   findCardIndexByIdParam,
+  getPoolIndicesForCategory,
+  getUniqueCategories,
+  normalizeSeenIds,
+  pickNextCard,
   wrapText,
 } from "./lib/card-logic.mjs";
 
@@ -66,18 +71,17 @@ if (!PALETTE[look]) look = "classic";
 if (!SIZES[size]) size = "post";
 let face = load("qabas-face", "Amiri"),
   scale = Number(load("qabas-scale", "100")) || 100,
-  weight = load("qabas-weight", "400");
+  weight = load("qabas-weight", "400"),
+  selectedCategory = load("qabas-category", ALL_CATEGORIES);
 $("face").value = face;
 if ($("face").selectedIndex < 0) $("face").value = face = "Amiri";
 $("scale").value = scale;
 $("bold").setAttribute("aria-pressed", weight === "700");
-let seen = [];
+let rawSeen = [];
 try {
-  const saved = JSON.parse(load("qabas-seen", "[]"));
-  if (Array.isArray(saved)) {
-    seen = saved.filter((id) => Number.isInteger(id));
-  }
+  rawSeen = JSON.parse(load("qabas-seen", "[]"));
 } catch (e) {}
+let seen = Array.isArray(rawSeen) ? rawSeen : [];
 if (window.claude && window.claude.use)
   window.claude
     .use("downloads")
@@ -233,23 +237,50 @@ function showCard(index, { pushHistory = true, note = "" } = {}) {
   render();
 }
 
+function populateCategories() {
+  const select = $("category");
+  if (!select) return;
+  const categories = getUniqueCategories(cards);
+  select.innerHTML = "";
+  const allOption = document.createElement("option");
+  allOption.value = ALL_CATEGORIES;
+  allOption.textContent = ALL_CATEGORIES;
+  select.appendChild(allOption);
+  for (const cat of categories) {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    select.appendChild(opt);
+  }
+  if (
+    selectedCategory !== ALL_CATEGORIES &&
+    !categories.includes(selectedCategory)
+  ) {
+    selectedCategory = ALL_CATEGORIES;
+    keep("qabas-category", selectedCategory);
+  }
+  select.value = selectedCategory;
+}
+
 function nextCard() {
   if (!cards.length) return;
-  const last = seen[seen.length - 1];
-  const all = cards.map((c, n) => n);
-  let left = all.filter((n) => !seen.includes(cards[n].id));
-  const restart = !left.length;
-  if (restart) {
-    seen = [];
-    left = all.filter((n) => cards[n].id !== last);
-    if (!left.length) left = all;
+  let poolIndices = getPoolIndicesForCategory(cards, selectedCategory);
+  if (!poolIndices.length) {
+    selectedCategory = ALL_CATEGORIES;
+    poolIndices = getPoolIndicesForCategory(cards, selectedCategory);
   }
-  const chosen = left[Math.floor(Math.random() * left.length)];
-  seen.push(cards[chosen].id);
-  keep("qabas-seen", JSON.stringify(seen));
-  showCard(chosen, {
-    note: restart ? "شفت كل الكروت، وبدأنا لفة جديدة" : "",
+  const { index, nextSeenIds, restarted } = pickNextCard({
+    cards,
+    poolIndices,
+    seenIds: seen,
   });
+  seen = nextSeenIds;
+  keep("qabas-seen", JSON.stringify(seen));
+  const restartMessage =
+    selectedCategory === ALL_CATEGORIES
+      ? "شفت كل الكروت، وبدأنا لفة جديدة"
+      : `شفت كل كروت «${selectedCategory}»، وبدأنا لفة جديدة`;
+  showCard(index, { note: restarted ? restartMessage : "" });
 }
 
 function prevCard() {
@@ -261,6 +292,11 @@ function prevCard() {
 
 $("next").onclick = nextCard;
 $("prev").onclick = prevCard;
+$("category").onchange = () => {
+  selectedCategory = $("category").value;
+  keep("qabas-category", selectedCategory);
+  nextCard();
+};
 $("face").onchange = () => {
   face = $("face").value;
   keep("qabas-face", face);
@@ -365,7 +401,8 @@ async function init() {
     }
     cards = data;
     const validIds = new Set(cards.map((c) => c.id));
-    seen = seen.filter((id) => validIds.has(id));
+    seen = normalizeSeenIds(seen, validIds);
+    populateCategories();
     const linkedIndex = findCardIndexByIdParam(cards, window.location.search);
     if (linkedIndex >= 0) {
       const linkedId = cards[linkedIndex].id;
