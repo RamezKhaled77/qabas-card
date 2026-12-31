@@ -487,4 +487,14 @@ async function init() {
   }
 }
 
+function registerServiceWorker() {
+  const isSecureContext =
+    window.location.protocol === "https:" ||
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1";
+  if (!isSecureContext || !("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
 init();
+registerServiceWorker();

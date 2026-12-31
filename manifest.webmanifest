@@ -1,0 +1,11 @@
+{
+  "name": "كارت قبس",
+  "short_name": "قبس",
+  "description": "صفحة عربية تعرض كارت قراءة واحد بمصدره وتصنيفه، مع الحفظ كصورة والمشاركة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ede5d3",
+  "theme_color": "#1e5b4b"
+}
