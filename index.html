@@ -13,14 +13,41 @@
     />
     <meta name="theme-color" content="#1e5b4b" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
-    <link rel="stylesheet" href="styles.css?v=13" />
+    <link rel="stylesheet" href="styles.css?v=14" />
   </head>
   <body>
     <header class="topbar">
       <h1>قَبَسٌ</h1>
       <span id="progress" class="progress" aria-live="polite"></span>
-      <button id="theme" type="button" aria-label="تبديل المظهر">وضع ليلي</button>
+      <span id="offlineStatus" class="offline-pill" role="status" hidden
+        >أوفلاين</span
+      >
+      <div class="topbar-actions">
+        <button id="installApp" class="install-btn" type="button" hidden>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12" />
+            <path d="m7 11 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          <span>ثبّت قبس</span>
+        </button>
+        <button id="theme" type="button" aria-label="تبديل المظهر">
+          وضع ليلي
+        </button>
+      </div>
     </header>
 
     <div class="card-stage">
@@ -216,6 +243,6 @@
     </footer>
 
     <img id="preview" alt="صورة الكارت" hidden />
-    <script type="module" src="app.js?v=13"></script>
+    <script type="module" src="app.js?v=14"></script>
   </body>
 </html>

@@ -298,6 +298,8 @@ describe("index.html structure", () => {
     const html = await readFile("index.html", "utf8");
     const ids = [
       "theme",
+      "installApp",
+      "offlineStatus",
       "progress",
       "card",
       "note",
@@ -363,6 +365,34 @@ describe("index.html structure", () => {
     assert.ok(js, "app.js must be referenced with a cache-busting version");
     assert.ok(sw.includes(`"./${css[1]}"`), `SW missing ./${css[1]}`);
     assert.ok(sw.includes(`"./${js[1]}"`), `SW missing ./${js[1]}`);
+  });
+});
+
+describe("PWA manifest and icons", () => {
+  it("declares install icons, serves them locally, and precaches them", async () => {
+    const manifest = JSON.parse(await readFile("manifest.webmanifest", "utf8"));
+    assert.equal(manifest.start_url, "./");
+    assert.equal(manifest.scope, "./");
+    assert.equal(manifest.display, "standalone");
+    assert.ok(Array.isArray(manifest.icons));
+
+    const sw = await readFile("sw.js", "utf8");
+    const html = await readFile("index.html", "utf8");
+    const sizes = new Set();
+    let hasMaskable = false;
+    for (const icon of manifest.icons) {
+      assert.ok(icon.src && icon.type === "image/png");
+      await access(icon.src);
+      const relative = `./${icon.src}`;
+      assert.ok(sw.includes(relative), `Service worker missing ${relative}`);
+      sizes.add(icon.sizes);
+      if (icon.purpose === "maskable") hasMaskable = true;
+    }
+    assert.ok(sizes.has("192x192"));
+    assert.ok(sizes.has("512x512"));
+    assert.ok(hasMaskable, "Manifest must include a maskable icon");
+    assert.ok(html.includes('rel="apple-touch-icon" href="assets/icons/icon-180.png"'));
+    assert.ok(html.includes('rel="icon" type="image/png" href="assets/icons/icon-192.png"'));
   });
 });
 

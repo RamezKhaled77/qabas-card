@@ -131,10 +131,66 @@ h1 {
 .progress:empty {
   display: none;
 }
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
 #theme {
   font-size: 0.85rem;
   padding: 6px 12px;
   border-radius: 999px;
+}
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--selected-bg);
+  border-color: var(--selected-border);
+  color: var(--selected-fg);
+  font-size: 0.85rem;
+  box-shadow: var(--selected-shadow);
+}
+.install-btn:hover:not(:disabled) {
+  background: var(--selected-bg-hover);
+  border-color: var(--selected-border);
+  color: var(--selected-fg);
+  box-shadow: var(--selected-shadow-hover);
+}
+.install-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.install-btn[hidden] {
+  display: none;
+}
+.offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.offline-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.offline-pill[hidden] {
+  display: none;
 }
 .card-stage {
   position: relative;

@@ -77,7 +77,8 @@ let i = 0,
   cardHistory = [],
   swappingCards = false,
   swapAnimationToken = 0,
-  swipeHintDismissed = false;
+  swipeHintDismissed = false,
+  deferredInstallPrompt = null;
 let look = load("qabas-look", "classic"),
   size = load("qabas-size", "post");
 if (!PALETTE[look]) look = "classic";
@@ -859,6 +860,60 @@ async function init() {
     showLoadError(err);
   }
 }
+
+function isStandaloneMode() {
+  return Boolean(
+    (window.matchMedia &&
+      window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true,
+  );
+}
+
+function hideInstallButton() {
+  const btn = $("installApp");
+  if (btn) btn.hidden = true;
+}
+
+function showInstallButton() {
+  if (isStandaloneMode()) return;
+  const btn = $("installApp");
+  if (btn) btn.hidden = false;
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  showInstallButton();
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  hideInstallButton();
+  setNote("تم تثبيت قبس على جهازك");
+});
+
+async function installApp() {
+  if (!deferredInstallPrompt) return;
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  hideInstallButton();
+  try {
+    await promptEvent.prompt();
+    await promptEvent.userChoice;
+  } catch (e) {}
+}
+
+$("installApp").onclick = installApp;
+
+function updateOnlineStatus() {
+  const badge = $("offlineStatus");
+  if (!badge) return;
+  badge.hidden = navigator.onLine !== false;
+}
+
+window.addEventListener("online", updateOnlineStatus);
+window.addEventListener("offline", updateOnlineStatus);
+updateOnlineStatus();
 
 function registerServiceWorker() {
   const isSecureContext =
