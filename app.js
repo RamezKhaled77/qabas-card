@@ -21,8 +21,6 @@ import {
 
 let cards = [];
 const $ = (id) => document.getElementById(id);
-const qrImage = new Image();
-qrImage.src = "assets/qr-code.png";
 const SIZES = {
   post: [1080, 1350],
   story: [1080, 1920],
@@ -203,15 +201,6 @@ function paint(c) {
   x.fillText(c.source, mid, srcY, maxW);
   x.font = "56px Rakkas, serif";
   x.fillText("قبس", mid, foot);
-  if (qrImage.complete && qrImage.naturalWidth) {
-    const qrSize = Math.round(m * 0.08);
-    const pad = 8;
-    const qrX = 40;
-    const qrY = Math.round(foot - qrSize / 2);
-    x.fillStyle = "#ffffff";
-    x.fillRect(qrX - pad, qrY - pad, qrSize + pad * 2, qrSize + pad * 2);
-    x.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
-  }
   cv.setAttribute(
     "aria-label",
     c.category + ": " + c.text + " " + c.source,
@@ -229,7 +218,6 @@ async function render() {
       document.fonts.load(weight + " 60px '" + face + "'", c.text),
       document.fonts.load("40px Tajawal", c.source + c.category),
       document.fonts.load("56px Rakkas", "قبس"),
-      qrImage.decode ? qrImage.decode().catch(() => {}) : Promise.resolve(),
     ]);
   } catch (e) {}
   if (mine === ticket) paint(c);

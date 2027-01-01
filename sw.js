@@ -1,4 +1,4 @@
-const CACHE_NAME = "qabas-card-v4";
+const CACHE_NAME = "qabas-card-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,6 @@ const SHELL_ASSETS = [
   "./app.js",
   "./lib/card-logic.mjs",
   "./data/cards.json",
-  "./assets/qr-code.png",
   "./assets/fonts/fonts.css",
   "./assets/fonts/amiri-400-arabic.woff2",
   "./assets/fonts/amiri-400-latin.woff2",
