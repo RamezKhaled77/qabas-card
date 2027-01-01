@@ -56,8 +56,31 @@
         </div>
       </div>
 
-      <div class="panel panel-wide">
-        <h2 class="panel-title">الفلترة والبحث</h2>
+      <div class="panel">
+        <h2 class="panel-title">الخط</h2>
+        <div class="panel-body">
+          <div class="field-grid type-fields">
+            <label class="field">
+              <span>نوع الخط</span>
+              <select id="face">
+                <option value="Amiri">أميري</option>
+                <option value="Scheherazade New">شهرزاد (نسخ)</option>
+                <option value="Tajawal">تجوال</option>
+                <option value="Reem Kufi">ريم كوفي</option>
+                <option value="Lalezar">لاليزار</option>
+              </select>
+            </label>
+            <button id="bold" type="button" aria-pressed="false">عريض</button>
+            <label class="field field-full">
+              <span>الحجم</span>
+              <input id="scale" type="range" min="70" max="140" step="5" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">الفلترة</h2>
         <div class="panel-body">
           <div class="field-grid filter-fields">
             <label class="field">
@@ -71,7 +94,7 @@
               <input
                 id="search"
                 type="search"
-                placeholder="كلمة في النص أو المصدر"
+                placeholder="ابحث في النص..."
                 autocomplete="off"
               />
             </label>
@@ -81,48 +104,17 @@
           </div>
         </div>
       </div>
-
-      <div class="panel panel-wide">
-        <h2 class="panel-title">الخط والحجم</h2>
-        <div class="panel-body">
-          <div class="field-grid type-fields">
-            <label class="field">
-              <span>الخط</span>
-              <select id="face">
-                <option value="Amiri">أميري</option>
-                <option value="Scheherazade New">شهرزاد (نسخ)</option>
-                <option value="Tajawal">تجوال</option>
-                <option value="Reem Kufi">ريم كوفي</option>
-                <option value="Lalezar">لاليزار</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>الحجم</span>
-              <input id="scale" type="range" min="70" max="140" step="5" />
-            </label>
-            <button id="bold" type="button" aria-pressed="false">عريض</button>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <section class="panel actions-panel" aria-label="حفظ ومشاركة">
-      <h2 class="panel-title">حفظ ومشاركة</h2>
-      <div class="panel-body action-groups">
-        <div class="action-group">
-          <h3 class="group-title">الصورة</h3>
-          <div class="actions-grid">
-            <button id="save" type="button">حفظ كصورة</button>
-            <button id="shareImage" type="button">مشاركة الصورة</button>
-          </div>
-        </div>
-        <div class="action-group">
-          <h3 class="group-title">النص والرابط</h3>
-          <div class="actions-grid">
-            <button id="share" type="button">مشاركة</button>
-            <button id="copy" type="button">نسخ النص</button>
-            <button id="copyLink" type="button">نسخ الرابط</button>
-          </div>
+    <section class="panel actions-panel" aria-label="الحفظ والمشاركة">
+      <h2 class="panel-title">الحفظ والمشاركة</h2>
+      <div class="panel-body">
+        <div class="actions-grid">
+          <button id="save" type="button">حفظ كصورة</button>
+          <button id="shareImage" type="button">مشاركة الصورة</button>
+          <button id="share" type="button">مشاركة</button>
+          <button id="copy" type="button">نسخ النص</button>
+          <button id="copyLink" type="button">نسخ الرابط</button>
         </div>
       </div>
     </section>
