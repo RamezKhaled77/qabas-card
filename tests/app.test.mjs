@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 
 import {
   ALL_CATEGORIES,
+  CARD_CREDIT_TEXT,
   FAVORITES_FILTER,
   buildCardAccessibleText,
   buildCardUrlSearch,
@@ -121,6 +122,12 @@ describe("URL card id helpers", () => {
       buildShareText(card, "https://example.com/?id=1"),
       "نص\nمصدر\nhttps://example.com/?id=1",
     );
+  });
+});
+
+describe("card credit", () => {
+  it("uses the official Facebook page address", () => {
+    assert.equal(CARD_CREDIT_TEXT, "facebook.com/qabas90");
   });
 });
 
@@ -356,6 +363,7 @@ describe("index.html structure", () => {
       "face",
       "scale",
       "bold",
+      "credit",
       "save",
       "copyImage",
       "shareImage",

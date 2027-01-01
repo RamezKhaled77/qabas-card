@@ -1,5 +1,6 @@
 import {
   ALL_CATEGORIES,
+  CARD_CREDIT_TEXT,
   FAVORITES_FILTER,
   buildCardAccessibleText,
   buildCardUrlSearch,
@@ -88,7 +89,8 @@ let face = load("qabas-face", "Amiri"),
   scale = Number(load("qabas-scale", "100")) || 100,
   weight = load("qabas-weight", "400"),
   selectedCategory = load("qabas-category", ALL_CATEGORIES),
-  themePref = load("qabas-theme", "");
+  themePref = load("qabas-theme", ""),
+  showCredit = load("qabas-credit", "1") !== "0";
 
 function getEffectiveTheme() {
   const prefersDark = Boolean(
@@ -116,6 +118,7 @@ $("face").value = face;
 if ($("face").selectedIndex < 0) $("face").value = face = "Amiri";
 $("scale").value = scale;
 $("bold").setAttribute("aria-pressed", weight === "700");
+if ($("credit")) $("credit").setAttribute("aria-pressed", String(showCredit));
 let rawSeen = [];
 try {
   rawSeen = JSON.parse(load("qabas-seen", "[]"));
@@ -206,7 +209,14 @@ function paint(c) {
   x.font = "36px Tajawal, Tahoma";
   x.fillText(c.source, mid, srcY, maxW);
   x.font = "56px Rakkas, serif";
-  x.fillText("قبس", mid, foot);
+  x.fillText("قبس", mid, showCredit ? foot - 34 : foot);
+  if (showCredit) {
+    x.fillStyle = p.soft;
+    x.font = "28px Tajawal, Tahoma";
+    x.direction = "ltr";
+    x.fillText(CARD_CREDIT_TEXT, mid, foot + 8);
+    x.direction = "rtl";
+  }
   cv.setAttribute("aria-label", buildCardAccessibleText(c));
 }
 
@@ -226,6 +236,7 @@ async function render() {
     await Promise.all([
       document.fonts.load(weight + " 60px '" + face + "'", c.text),
       document.fonts.load("40px Tajawal", c.source + c.category),
+      document.fonts.load("28px Tajawal", CARD_CREDIT_TEXT),
       document.fonts.load("56px Rakkas", "قبس"),
     ]);
   } catch (e) {}
@@ -529,6 +540,14 @@ $("bold").onclick = () => {
   $("bold").setAttribute("aria-pressed", weight === "700");
   render();
 };
+if ($("credit")) {
+  $("credit").onclick = () => {
+    showCredit = !showCredit;
+    keep("qabas-credit", showCredit ? "1" : "0");
+    $("credit").setAttribute("aria-pressed", String(showCredit));
+    render();
+  };
+}
 $("theme").onclick = () => {
   themePref = getEffectiveTheme() === "dark" ? "light" : "dark";
   keep("qabas-theme", themePref);
