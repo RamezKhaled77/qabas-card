@@ -459,9 +459,6 @@ describe("index.html structure", () => {
       "bold",
       "credit",
       "save",
-      "copyImage",
-      "shareImage",
-      "share",
       "copy",
       "copyLink",
       "shareWhatsapp",
@@ -480,16 +477,26 @@ describe("index.html structure", () => {
     }
   });
 
-  it("includes decorative icons for all save and share action buttons", async () => {
+  it("keeps only unique save and copy actions in the actions grid", async () => {
     const html = await readFile("index.html", "utf8");
-    const actions = [
-      "save",
-      "copyImage",
-      "shareImage",
-      "share",
-      "copy",
-      "copyLink",
-    ];
+    const grid = html.match(/<div class="actions-grid">([\s\S]*?)<\/div>/);
+    assert.ok(grid, "Missing actions grid");
+    const ids = [...grid[1].matchAll(/<button\b[^>]*id="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    assert.deepEqual(ids, ["save", "copy", "copyLink"]);
+    for (const removed of ["share", "copyImage", "shareImage"]) {
+      assert.equal(
+        html.includes(`id="${removed}"`),
+        false,
+        `Duplicate action ${removed} should be removed`,
+      );
+    }
+  });
+
+  it("includes decorative icons for all action buttons", async () => {
+    const html = await readFile("index.html", "utf8");
+    const actions = ["save", "copy", "copyLink"];
     for (const id of actions) {
       const match = html.match(
         new RegExp(`<button\\b[^>]*id="${id}"[\\s\\S]*?<\\/button>`),

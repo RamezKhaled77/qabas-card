@@ -751,61 +751,6 @@ async function saveCardImage() {
   setNote("اضغط مطولاً على الصورة اللي تحت واحفظها");
 }
 
-let copyingImage = false;
-async function copyCardImage() {
-  if (!cards.length || copyingImage) return;
-  if (
-    !navigator.clipboard ||
-    !navigator.clipboard.write ||
-    typeof ClipboardItem === "undefined"
-  ) {
-    setNote("نسخ الصورة مش مدعوم في المتصفح ده، استخدم «حفظ كصورة»", true);
-    return;
-  }
-  copyingImage = true;
-  try {
-    const blob = await createCardBlob();
-    if (!blob) {
-      setNote("تعذّر إنشاء صورة الكارت، جرّب تاني", true);
-      return;
-    }
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-    setNote("اتنسخت صورة الكارت");
-  } catch (e) {
-    setNote("تعذّر نسخ الصورة، جرّب «حفظ كصورة»", true);
-  } finally {
-    copyingImage = false;
-  }
-}
-
-async function shareCardImage() {
-  if (!cards.length) return;
-  const blob = await createCardBlob();
-  if (!blob) {
-    setNote("تعذّر إنشاء صورة الكارت، جرّب تاني", true);
-    return;
-  }
-  const c = cards[i];
-  const filename = buildExportFilename(c.id, size);
-  const file = new File([blob], filename, { type: "image/png" });
-  try {
-    if (
-      navigator.share &&
-      navigator.canShare &&
-      navigator.canShare({ files: [file] })
-    ) {
-      await navigator.share({
-        files: [file],
-        text: buildShareText(c, currentShareUrl()),
-      });
-      return;
-    }
-  } catch (e) {
-    if (e.name === "AbortError") return;
-  }
-  await saveCardImage();
-}
-
 async function copyCardText() {
   if (!cards.length) return;
   const text = buildShareText(cards[i], currentShareUrl());
@@ -828,25 +773,8 @@ async function copyCardLink() {
 }
 
 $("save").onclick = saveCardImage;
-$("copyImage").onclick = copyCardImage;
-$("shareImage").onclick = shareCardImage;
 $("copy").onclick = copyCardText;
 $("copyLink").onclick = copyCardLink;
-
-$("share").onclick = async () => {
-  if (!cards.length) return;
-  const c = cards[i],
-    text = buildShareText(c, currentShareUrl());
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: "قبس", text });
-      return;
-    } catch (e) {
-      if (e.name === "AbortError") return;
-    }
-  }
-  await copyCardText();
-};
 
 let swipeStart = null;
 

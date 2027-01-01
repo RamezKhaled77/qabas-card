@@ -679,6 +679,9 @@ input[type="range"] {
   padding: 10px 12px;
   font-size: 0.9rem;
 }
+.actions-grid #save {
+  grid-column: 1 / -1;
+}
 .actions-grid button svg {
   flex: 0 0 auto;
   width: 17px;
