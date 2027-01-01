@@ -4,15 +4,19 @@ import {
   FAVORITES_FILTER,
   buildCardAccessibleText,
   buildCardUrlSearch,
+  buildDailyUrlSearch,
   buildExportFilename,
   buildShareText,
   buildSocialShareLinks,
   buildShareUrl,
   findCardIndexByIdParam,
+  getDailyCardIndex,
+  getDailyDateKey,
   getPoolIndicesForCategory,
   getPoolIndicesForFavorites,
   getPoolIndicesForSearch,
   getUniqueCategories,
+  hasDailyParam,
   normalizeSeenIds,
   pickNextCard,
   resolveEffectiveTheme,
@@ -80,7 +84,9 @@ let i = 0,
   swappingCards = false,
   swapAnimationToken = 0,
   swipeHintDismissed = false,
-  deferredInstallPrompt = null;
+  deferredInstallPrompt = null,
+  dailyMode = false,
+  dailyDateKey = "";
 let look = load("qabas-look", "classic"),
   size = load("qabas-size", "post");
 if (!PALETTE[look]) look = "classic";
@@ -284,13 +290,23 @@ function dismissSwipeHint() {
   if (hint) hint.classList.add("hidden");
 }
 
-function syncUrlCardId(cardId) {
+function syncUrlSearch(search) {
   try {
     if (!window.history || !window.history.replaceState) return;
-    const search = buildCardUrlSearch(window.location.search, cardId);
     const nextUrl = `${window.location.pathname}${search}${window.location.hash || ""}`;
     window.history.replaceState(null, "", nextUrl);
   } catch (e) {}
+}
+
+function syncUrlCardId(cardId) {
+  syncUrlSearch(buildCardUrlSearch(window.location.search, cardId));
+}
+
+function updateDailyButton() {
+  const btn = $("dailyCard");
+  if (!btn) return;
+  if (dailyMode) btn.setAttribute("aria-current", "true");
+  else btn.removeAttribute("aria-current");
 }
 
 function updateFavoriteButton() {
@@ -380,17 +396,23 @@ function animateCardSwap(direction, applyChange) {
 
 function showCard(
   index,
-  { pushHistory = true, note = "", direction = null } = {},
+  { pushHistory = true, note = "", direction = null, asDaily = false } = {},
 ) {
   const applyChange = () => {
     i = index;
+    dailyMode = asDaily;
     if (pushHistory && cardHistory[cardHistory.length - 1] !== i) {
       cardHistory.push(i);
     }
     updateHistoryButtons();
     updateFavoriteButton();
     updateProgress();
-    syncUrlCardId(cards[i].id);
+    updateDailyButton();
+    if (dailyMode) {
+      syncUrlSearch(buildDailyUrlSearch(window.location.search));
+    } else {
+      syncUrlCardId(cards[i].id);
+    }
     updateShareLinks();
     $("note").classList.remove("error");
     $("note").setAttribute("role", "status");
@@ -403,6 +425,29 @@ function showCard(
   } else {
     applyChange();
   }
+}
+
+function showDailyCard({ animate = true, initial = false } = {}) {
+  if (!cards.length || swappingCards) return;
+  const dateKey = getDailyDateKey(new Date());
+  const index = getDailyCardIndex(cards, dateKey);
+  if (index < 0) return;
+  dailyDateKey = dateKey;
+  if (dailyMode && i === index) {
+    setNote("كارت اليوم");
+    return;
+  }
+  const cardId = cards[index].id;
+  if (!seen.includes(cardId)) {
+    seen.push(cardId);
+    keep("qabas-seen", JSON.stringify(seen));
+  }
+  if (!initial) dismissSwipeHint();
+  showCard(index, {
+    asDaily: true,
+    note: "كارت اليوم",
+    direction: !initial && animate ? "next" : null,
+  });
 }
 
 function populateCategories() {
@@ -503,6 +548,7 @@ function prevCard() {
 
 $("next").onclick = () => nextCard();
 $("prev").onclick = () => prevCard();
+if ($("dailyCard")) $("dailyCard").onclick = () => showDailyCard();
 if ($("arrowNext")) $("arrowNext").onclick = () => nextCard();
 if ($("arrowPrev")) $("arrowPrev").onclick = () => prevCard();
 $("category").onchange = () => {
@@ -575,6 +621,11 @@ function setNote(message, error = false) {
 }
 
 function currentShareUrl() {
+  if (dailyMode) {
+    const url = new URL(window.location.href);
+    url.search = buildDailyUrlSearch(url.search);
+    return url.toString();
+  }
   return buildShareUrl(window.location.href, cards[i].id);
 }
 
@@ -842,8 +893,15 @@ async function refreshCards() {
     const currentIndex = currentId
       ? cards.findIndex((c) => c.id === currentId)
       : -1;
-    if (currentIndex >= 0) {
-      showCard(currentIndex, { pushHistory: false, note: "تم تحديث الكروت" });
+    if (dailyMode) {
+      dailyMode = false;
+      cardHistory = [];
+      showDailyCard({ animate: false });
+    } else if (currentIndex >= 0) {
+      showCard(currentIndex, {
+        pushHistory: false,
+        note: "تم تحديث الكروت",
+      });
     } else {
       cardHistory = [];
       nextCard({ animate: false, dismissHint: false });
@@ -855,6 +913,10 @@ function maybeRefreshCards() {
   const now = Date.now();
   if (now - lastCardsRefreshCheck < 15000) return;
   lastCardsRefreshCheck = now;
+  if (dailyMode && dailyDateKey !== getDailyDateKey(new Date())) {
+    showDailyCard({ animate: false });
+    return;
+  }
   refreshCards();
 }
 
@@ -888,6 +950,8 @@ async function init() {
         keep("qabas-seen", JSON.stringify(seen));
       }
       showCard(linkedIndex);
+    } else if (hasDailyParam(window.location.search)) {
+      showDailyCard({ initial: true });
     } else {
       nextCard({ animate: false, dismissHint: false });
     }

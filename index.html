@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
-    <link rel="stylesheet" href="styles.css?v=16" />
+    <link rel="stylesheet" href="styles.css?v=17" />
   </head>
   <body>
     <header class="topbar">
@@ -105,6 +105,23 @@
     <nav class="primary-nav" aria-label="التنقل بين الكروت">
       <button id="next" type="button">كارت تاني</button>
       <button id="prev" type="button" disabled>السابق</button>
+      <button id="dailyCard" class="daily-btn" type="button">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 11h18" />
+        </svg>
+        <span>كارت اليوم</span>
+      </button>
     </nav>
 
     <section class="controls" aria-label="إعدادات الكارت">
@@ -322,6 +339,6 @@
     </footer>
 
     <img id="preview" alt="صورة الكارت" hidden />
-    <script type="module" src="app.js?v=16"></script>
+    <script type="module" src="app.js?v=17"></script>
   </body>
 </html>

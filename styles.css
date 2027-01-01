@@ -347,14 +347,16 @@ button:active:not(:disabled) {
   transform: translateY(0) scale(0.985);
 }
 button[aria-pressed="true"],
-#next {
+#next,
+#dailyCard[aria-current="true"] {
   background: var(--selected-bg);
   border-color: var(--selected-border);
   color: var(--selected-fg);
   box-shadow: var(--selected-shadow);
 }
 button[aria-pressed="true"]:hover:not(:disabled),
-#next:hover:not(:disabled) {
+#next:hover:not(:disabled),
+#dailyCard[aria-current="true"]:hover:not(:disabled) {
   background: var(--selected-bg-hover);
   border-color: var(--selected-border);
   color: var(--selected-fg);
@@ -376,12 +378,23 @@ input:focus-visible,
   width: 100%;
   max-width: 640px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .primary-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
   font-size: 1rem;
-  padding: 14px;
+  padding: 14px 10px;
+  white-space: nowrap;
+}
+.daily-btn svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
 }
 .controls {
   width: 100%;
@@ -754,6 +767,12 @@ input[type="range"] {
   }
   .controls {
     grid-template-columns: 1fr;
+  }
+  .primary-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  .primary-nav #dailyCard {
+    grid-column: 1 / -1;
   }
   .card-stage {
     flex-wrap: wrap;

@@ -9,15 +9,19 @@ import {
   FAVORITES_FILTER,
   buildCardAccessibleText,
   buildCardUrlSearch,
+  buildDailyUrlSearch,
   buildExportFilename,
   buildShareText,
   buildShareUrl,
   buildSocialShareLinks,
   findCardIndexByIdParam,
+  getDailyCardIndex,
+  getDailyDateKey,
   getPoolIndicesForCategory,
   getPoolIndicesForFavorites,
   getPoolIndicesForSearch,
   getUniqueCategories,
+  hasDailyParam,
   normalizeSearchText,
   normalizeSeenIds,
   pickNextCard,
@@ -103,6 +107,7 @@ describe("URL card id helpers", () => {
   it("updates ?id= while preserving other query parameters", () => {
     assert.equal(buildCardUrlSearch("", 42), "?id=42");
     assert.equal(buildCardUrlSearch("?foo=bar&id=2", 42), "?foo=bar&id=42");
+    assert.equal(buildCardUrlSearch("?daily=1&foo=bar", 42), "?foo=bar&id=42");
   });
 
   it("builds an absolute share URL preserving path, query, and hash", () => {
@@ -122,6 +127,60 @@ describe("URL card id helpers", () => {
       buildShareText(card, "https://example.com/?id=1"),
       "نص\nمصدر\nhttps://example.com/?id=1",
     );
+  });
+});
+
+describe("daily card helpers", () => {
+  const sample = Array.from({ length: 5 }, (_, idx) => ({
+    id: idx + 1,
+    category: "صبر",
+    text: `نص ${idx + 1}`,
+    source: "مصدر",
+  }));
+
+  it("detects the stable ?daily=1 flag", () => {
+    assert.equal(hasDailyParam("?daily=1"), true);
+    assert.equal(hasDailyParam("?foo=bar&daily=true"), true);
+    assert.equal(hasDailyParam("?daily=0"), false);
+    assert.equal(hasDailyParam("?daily=false"), false);
+    assert.equal(hasDailyParam(""), false);
+  });
+
+  it("builds and preserves the stable daily URL search", () => {
+    assert.equal(buildDailyUrlSearch(""), "?daily=1");
+    assert.equal(
+      buildDailyUrlSearch("?foo=bar&id=7"),
+      "?foo=bar&daily=1",
+    );
+    assert.equal(buildDailyUrlSearch("?daily=1&foo=bar"), "?daily=1&foo=bar");
+  });
+
+  it("uses Cairo calendar dates across the UTC midnight boundary", () => {
+    assert.equal(
+      getDailyDateKey(new Date("2026-03-14T21:59:00Z")),
+      "2026-03-14",
+    );
+    assert.equal(
+      getDailyDateKey(new Date("2026-03-14T22:00:00Z")),
+      "2026-03-15",
+    );
+  });
+
+  it("maps each date deterministically and wraps across the card list", () => {
+    const key = "2026-03-15";
+    const index = getDailyCardIndex(sample, key);
+    assert.equal(getDailyCardIndex(sample, key), index);
+    assert.ok(index >= 0 && index < sample.length);
+    assert.equal(
+      getDailyCardIndex(sample, "2026-03-16"),
+      (index + 1) % sample.length,
+    );
+    assert.equal(
+      getDailyCardIndex(sample, "2026-03-14"),
+      (index + sample.length - 1) % sample.length,
+    );
+    assert.equal(getDailyCardIndex(sample, "not-a-date"), 0);
+    assert.equal(getDailyCardIndex([], key), -1);
   });
 });
 
@@ -353,6 +412,7 @@ describe("index.html structure", () => {
       "note",
       "next",
       "prev",
+      "dailyCard",
       "arrowNext",
       "arrowPrev",
       "swipeHint",
