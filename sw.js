@@ -1,4 +1,4 @@
-const CACHE_NAME = "qabas-card-v5";
+const CACHE_NAME = "qabas-card-v6";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

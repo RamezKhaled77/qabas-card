@@ -34,78 +34,96 @@
     <section class="controls" aria-label="إعدادات الكارت">
       <div class="panel">
         <h2 class="panel-title">المقاس</h2>
-        <div class="segmented" role="group" aria-label="المقاس">
-          <button data-size="post" type="button">بوست 4:5</button>
-          <button data-size="story" type="button">ستوري 9:16</button>
-          <button data-size="square" type="button">مربع 1:1</button>
-          <button data-size="wide" type="button">عرضي 16:9</button>
+        <div class="panel-body">
+          <div class="segmented" role="group" aria-label="المقاس">
+            <button data-size="post" type="button">بوست 4:5</button>
+            <button data-size="story" type="button">ستوري 9:16</button>
+            <button data-size="square" type="button">مربع 1:1</button>
+            <button data-size="wide" type="button">عرضي 16:9</button>
+          </div>
         </div>
       </div>
 
       <div class="panel">
         <h2 class="panel-title">التصميم</h2>
-        <div class="segmented" role="group" aria-label="التصميم">
-          <button data-look="classic" type="button">كلاسيك</button>
-          <button data-look="green" type="button">أخضر</button>
-          <button data-look="frame" type="button">إطار دهبي</button>
-          <button data-look="calm" type="button">هادي</button>
+        <div class="panel-body">
+          <div class="segmented" role="group" aria-label="التصميم">
+            <button data-look="classic" type="button">كلاسيك</button>
+            <button data-look="green" type="button">أخضر</button>
+            <button data-look="frame" type="button">إطار دهبي</button>
+            <button data-look="calm" type="button">هادي</button>
+          </div>
         </div>
       </div>
 
       <div class="panel panel-wide">
         <h2 class="panel-title">الفلترة والبحث</h2>
-        <div class="field-grid filter-fields">
-          <label class="field">
-            <span>التصنيف</span>
-            <select id="category">
-              <option value="الكل">الكل</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>بحث</span>
-            <input
-              id="search"
-              type="search"
-              placeholder="كلمة في النص أو المصدر"
-              autocomplete="off"
-            />
-          </label>
-          <button id="favorite" type="button" aria-pressed="false">
-            ☆ أضف للمفضلة
-          </button>
+        <div class="panel-body">
+          <div class="field-grid filter-fields">
+            <label class="field">
+              <span>التصنيف</span>
+              <select id="category">
+                <option value="الكل">الكل</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>بحث</span>
+              <input
+                id="search"
+                type="search"
+                placeholder="كلمة في النص أو المصدر"
+                autocomplete="off"
+              />
+            </label>
+            <button id="favorite" type="button" aria-pressed="false">
+              ☆ أضف للمفضلة
+            </button>
+          </div>
         </div>
       </div>
 
       <div class="panel panel-wide">
         <h2 class="panel-title">الخط والحجم</h2>
-        <div class="field-grid type-fields">
-          <label class="field">
-            <span>الخط</span>
-            <select id="face">
-              <option value="Amiri">أميري</option>
-              <option value="Scheherazade New">شهرزاد (نسخ)</option>
-              <option value="Tajawal">تجوال</option>
-              <option value="Reem Kufi">ريم كوفي</option>
-              <option value="Lalezar">لاليزار</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>الحجم</span>
-            <input id="scale" type="range" min="70" max="140" step="5" />
-          </label>
-          <button id="bold" type="button" aria-pressed="false">عريض</button>
+        <div class="panel-body">
+          <div class="field-grid type-fields">
+            <label class="field">
+              <span>الخط</span>
+              <select id="face">
+                <option value="Amiri">أميري</option>
+                <option value="Scheherazade New">شهرزاد (نسخ)</option>
+                <option value="Tajawal">تجوال</option>
+                <option value="Reem Kufi">ريم كوفي</option>
+                <option value="Lalezar">لاليزار</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>الحجم</span>
+              <input id="scale" type="range" min="70" max="140" step="5" />
+            </label>
+            <button id="bold" type="button" aria-pressed="false">عريض</button>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="panel actions-panel" aria-label="حفظ ومشاركة">
       <h2 class="panel-title">حفظ ومشاركة</h2>
-      <div class="actions-grid">
-        <button id="save" type="button">حفظ كصورة</button>
-        <button id="shareImage" type="button">مشاركة الصورة</button>
-        <button id="share" type="button">مشاركة</button>
-        <button id="copy" type="button">نسخ النص</button>
-        <button id="copyLink" type="button">نسخ الرابط</button>
+      <div class="panel-body action-groups">
+        <div class="action-group">
+          <h3 class="group-title">الصورة</h3>
+          <div class="actions-grid">
+            <button id="save" type="button">حفظ كصورة</button>
+            <button id="shareImage" type="button">مشاركة الصورة</button>
+          </div>
+        </div>
+        <div class="action-group">
+          <h3 class="group-title">النص والرابط</h3>
+          <div class="actions-grid">
+            <button id="share" type="button">مشاركة</button>
+            <button id="copy" type="button">نسخ النص</button>
+            <button id="copyLink" type="button">نسخ الرابط</button>
+          </div>
+        </div>
       </div>
     </section>
 
