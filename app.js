@@ -73,7 +73,10 @@ const keep = (k, v) => {
 let i = 0,
   downloads = null,
   ticket = 0,
-  cardHistory = [];
+  cardHistory = [],
+  swappingCards = false,
+  swapAnimationToken = 0,
+  swipeHintDismissed = false;
 let look = load("qabas-look", "classic"),
   size = load("qabas-size", "post");
 if (!PALETTE[look]) look = "classic";
@@ -250,8 +253,18 @@ document.querySelectorAll("[data-size]").forEach(
 );
 
 function updateHistoryButtons() {
-  const prevBtn = $("prev");
-  if (prevBtn) prevBtn.disabled = cardHistory.length <= 1;
+  const shouldDisable = cardHistory.length <= 1;
+  for (const id of ["prev", "arrowPrev"]) {
+    const btn = $(id);
+    if (btn) btn.disabled = shouldDisable;
+  }
+}
+
+function dismissSwipeHint() {
+  if (swipeHintDismissed) return;
+  swipeHintDismissed = true;
+  const hint = $("swipeHint");
+  if (hint) hint.classList.add("hidden");
 }
 
 function syncUrlCardId(cardId) {
@@ -293,19 +306,84 @@ function updateProgress() {
   el.textContent = `ظهرت ${seenCount} من ${cards.length}`;
 }
 
-function showCard(index, { pushHistory = true, note = "" } = {}) {
-  i = index;
-  if (pushHistory && cardHistory[cardHistory.length - 1] !== i) {
-    cardHistory.push(i);
+function animateCardSwap(direction, applyChange) {
+  const cv = $("card");
+  const reduceMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!cv || !cv.animate || reduceMotion) {
+    applyChange();
+    return;
   }
-  updateHistoryButtons();
-  updateFavoriteButton();
-  updateProgress();
-  syncUrlCardId(cards[i].id);
-  $("note").classList.remove("error");
-  $("note").setAttribute("role", "status");
-  $("note").textContent = note;
-  render();
+  swappingCards = true;
+  const token = ++swapAnimationToken;
+  const outX = direction === "prev" ? 28 : -28;
+  const inX = -outX;
+  const out = cv.animate(
+    [
+      { opacity: 1, transform: "translateX(0) scale(1)" },
+      { opacity: 0, transform: `translateX(${outX}px) scale(0.96)` },
+    ],
+    { duration: 160, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" },
+  );
+  out.finished
+    .then(() => {
+      if (token !== swapAnimationToken) return;
+      out.cancel();
+      applyChange();
+      if (token !== swapAnimationToken) return;
+      const enter = cv.animate(
+        [
+          { opacity: 0, transform: `translateX(${inX}px) scale(0.96)` },
+          { opacity: 1, transform: "translateX(0) scale(1)" },
+        ],
+        {
+          duration: 240,
+          easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          fill: "both",
+        },
+      );
+      enter.finished
+        .catch(() => {})
+        .then(() => {
+          if (token === swapAnimationToken) enter.cancel();
+        })
+        .finally(() => {
+          if (token === swapAnimationToken) swappingCards = false;
+        });
+    })
+    .catch(() => {
+      if (token === swapAnimationToken) {
+        out.cancel();
+        swappingCards = false;
+        applyChange();
+      }
+    });
+}
+
+function showCard(
+  index,
+  { pushHistory = true, note = "", direction = null } = {},
+) {
+  const applyChange = () => {
+    i = index;
+    if (pushHistory && cardHistory[cardHistory.length - 1] !== i) {
+      cardHistory.push(i);
+    }
+    updateHistoryButtons();
+    updateFavoriteButton();
+    updateProgress();
+    syncUrlCardId(cards[i].id);
+    $("note").classList.remove("error");
+    $("note").setAttribute("role", "status");
+    $("note").textContent = note;
+    render();
+  };
+  if (direction) {
+    animateCardSwap(direction, applyChange);
+  } else {
+    applyChange();
+  }
 }
 
 function populateCategories() {
@@ -349,8 +427,9 @@ function getCurrentPoolIndices() {
   return basePool.filter((idx) => searchSet.has(idx));
 }
 
-function nextCard() {
-  if (!cards.length) return;
+function nextCard({ animate = true, dismissHint = true } = {}) {
+  if (!cards.length || swappingCards) return;
+  if (dismissHint) dismissSwipeHint();
   if (
     selectedCategory === FAVORITES_FILTER &&
     !getPoolIndicesForFavorites(cards, favorites).length
@@ -385,18 +464,28 @@ function nextCard() {
     : selectedCategory === ALL_CATEGORIES
       ? "شفت كل الكروت، وبدأنا لفة جديدة"
       : `شفت كل كروت «${poolName}»، وبدأنا لفة جديدة`;
-  showCard(index, { note: restarted ? restartMessage : "" });
+  showCard(index, {
+    note: restarted ? restartMessage : "",
+    direction: animate ? "next" : null,
+  });
 }
 
 function prevCard() {
-  if (cardHistory.length <= 1) return;
+  if (swappingCards || cardHistory.length <= 1) return;
+  dismissSwipeHint();
   cardHistory.pop();
   const prevIndex = cardHistory[cardHistory.length - 1];
-  showCard(prevIndex, { pushHistory: false, note: "" });
+  showCard(prevIndex, {
+    pushHistory: false,
+    note: "",
+    direction: "prev",
+  });
 }
 
-$("next").onclick = nextCard;
-$("prev").onclick = prevCard;
+$("next").onclick = () => nextCard();
+$("prev").onclick = () => prevCard();
+if ($("arrowNext")) $("arrowNext").onclick = () => nextCard();
+if ($("arrowPrev")) $("arrowPrev").onclick = () => prevCard();
 $("category").onchange = () => {
   selectedCategory = $("category").value;
   keep("qabas-category", selectedCategory);
@@ -688,7 +777,7 @@ async function refreshCards() {
       showCard(currentIndex, { pushHistory: false, note: "تم تحديث الكروت" });
     } else {
       cardHistory = [];
-      nextCard();
+      nextCard({ animate: false, dismissHint: false });
     }
   } catch (e) {}
 }
@@ -731,7 +820,7 @@ async function init() {
       }
       showCard(linkedIndex);
     } else {
-      nextCard();
+      nextCard({ animate: false, dismissHint: false });
     }
   } catch (err) {
     showLoadError(err);

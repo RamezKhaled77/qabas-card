@@ -23,7 +23,35 @@
       <button id="theme" type="button" aria-label="تبديل المظهر">وضع ليلي</button>
     </header>
 
-    <canvas id="card" role="img"></canvas>
+    <div class="card-stage">
+      <canvas id="card" role="img"></canvas>
+      <button
+        id="arrowPrev"
+        class="stage-arrow stage-arrow-prev"
+        type="button"
+        aria-label="الكارت السابق"
+        disabled
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+      <button
+        id="arrowNext"
+        class="stage-arrow stage-arrow-next"
+        type="button"
+        aria-label="الكارت التالي"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      </button>
+    </div>
+    <div id="swipeHint" class="swipe-hint" aria-hidden="true">
+      <span class="swipe-chevron">‹</span>
+      <span>اسحب لتغيير الكارت</span>
+      <span class="swipe-chevron">›</span>
+    </div>
     <p id="note" role="status"></p>
 
     <nav class="primary-nav" aria-label="التنقل بين الكروت">
