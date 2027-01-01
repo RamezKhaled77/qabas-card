@@ -2,6 +2,8 @@ import {
   ALL_CATEGORIES,
   buildCardUrlSearch,
   buildExportFilename,
+  buildShareText,
+  buildShareUrl,
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
   getUniqueCategories,
@@ -14,6 +16,8 @@ import {
 
 let cards = [];
 const $ = (id) => document.getElementById(id);
+const qrImage = new Image();
+qrImage.src = "assets/qr-code.png";
 const SIZES = {
   post: [1080, 1350],
   story: [1080, 1920],
@@ -188,6 +192,15 @@ function paint(c) {
   x.fillText(c.source, mid, srcY, maxW);
   x.font = "56px Rakkas, serif";
   x.fillText("قبس", mid, foot);
+  if (qrImage.complete && qrImage.naturalWidth) {
+    const qrSize = Math.round(m * 0.08);
+    const pad = 8;
+    const qrX = 40;
+    const qrY = Math.round(foot - qrSize / 2);
+    x.fillStyle = "#ffffff";
+    x.fillRect(qrX - pad, qrY - pad, qrSize + pad * 2, qrSize + pad * 2);
+    x.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
+  }
   cv.setAttribute(
     "aria-label",
     c.category + ": " + c.text + " " + c.source,
@@ -205,6 +218,7 @@ async function render() {
       document.fonts.load(weight + " 60px '" + face + "'", c.text),
       document.fonts.load("40px Tajawal", c.source + c.category),
       document.fonts.load("56px Rakkas", "قبس"),
+      qrImage.decode ? qrImage.decode().catch(() => {}) : Promise.resolve(),
     ]);
   } catch (e) {}
   if (mine === ticket) paint(c);
@@ -345,15 +359,28 @@ $("theme").onclick = () => {
   applyTheme();
 };
 
-$("save").onclick = async () => {
+function setNote(message, error = false) {
+  const note = $("note");
+  note.classList.toggle("error", error);
+  note.setAttribute("role", error ? "alert" : "status");
+  note.textContent = message;
+}
+
+function currentShareUrl() {
+  return buildShareUrl(window.location.href, cards[i].id);
+}
+
+async function createCardBlob() {
+  if (!cards.length) return null;
+  return await new Promise((r) => $("card").toBlob(r, "image/png"));
+}
+
+async function saveCardImage() {
   if (!cards.length) return;
   const cv = $("card");
-  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  const blob = await createCardBlob();
   if (!blob) {
-    const note = $("note");
-    note.classList.add("error");
-    note.setAttribute("role", "alert");
-    note.textContent = "تعذّر إنشاء صورة الكارت، جرّب تاني";
+    setNote("تعذّر إنشاء صورة الكارت، جرّب تاني", true);
     return;
   }
   const filename = buildExportFilename(cards[i].id, size);
@@ -374,46 +401,77 @@ $("save").onclick = async () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    $("note").classList.remove("error");
-    $("note").setAttribute("role", "status");
-    $("note").textContent =
-      "لو الصورة مانزلتش، اضغط مطولاً على اللي تحت واحفظها";
+    setNote("لو الصورة مانزلتش، اضغط مطولاً على اللي تحت واحفظها");
     $("preview").src = cv.toDataURL("image/png");
     $("preview").hidden = false;
     return;
   }
   $("preview").src = cv.toDataURL("image/png");
   $("preview").hidden = false;
-  $("note").classList.remove("error");
-  $("note").setAttribute("role", "status");
-  $("note").textContent = "اضغط مطولاً على الصورة اللي تحت واحفظها";
-};
+  setNote("اضغط مطولاً على الصورة اللي تحت واحفظها");
+}
+
+async function shareCardImage() {
+  if (!cards.length) return;
+  const blob = await createCardBlob();
+  if (!blob) {
+    setNote("تعذّر إنشاء صورة الكارت، جرّب تاني", true);
+    return;
+  }
+  const c = cards[i];
+  const filename = buildExportFilename(c.id, size);
+  const file = new File([blob], filename, { type: "image/png" });
+  try {
+    if (
+      navigator.share &&
+      navigator.canShare &&
+      navigator.canShare({ files: [file] })
+    ) {
+      await navigator.share({
+        files: [file],
+        text: buildShareText(c, currentShareUrl()),
+      });
+      return;
+    }
+  } catch (e) {
+    if (e.name === "AbortError") return;
+  }
+  await saveCardImage();
+}
 
 async function copyCardText() {
   if (!cards.length) return;
-  const c = cards[i],
-    text = c.text + "\n" + c.source;
+  const text = buildShareText(cards[i], currentShareUrl());
   try {
     await navigator.clipboard.writeText(text);
-    $("note").classList.remove("error");
-    $("note").setAttribute("role", "status");
-    $("note").textContent = "اتنسخ النص ومعاه المصدر";
+    setNote("اتنسخ النص والمصدر والرابط");
   } catch (e) {
-    $("note").classList.add("error");
-    $("note").setAttribute("role", "alert");
-    $("note").textContent = "تعذّر نسخ النص هنا";
+    setNote("تعذّر نسخ النص هنا", true);
   }
 }
 
+async function copyCardLink() {
+  if (!cards.length) return;
+  try {
+    await navigator.clipboard.writeText(currentShareUrl());
+    setNote("اتنسخ رابط الكارت");
+  } catch (e) {
+    setNote("تعذّر نسخ الرابط هنا", true);
+  }
+}
+
+$("save").onclick = saveCardImage;
+$("shareImage").onclick = shareCardImage;
 $("copy").onclick = copyCardText;
+$("copyLink").onclick = copyCardLink;
 
 $("share").onclick = async () => {
   if (!cards.length) return;
   const c = cards[i],
-    text = c.text + "\n" + c.source;
+    text = buildShareText(c, currentShareUrl());
   if (navigator.share) {
     try {
-      await navigator.share({ text });
+      await navigator.share({ title: "قبس", text });
       return;
     } catch (e) {
       if (e.name === "AbortError") return;

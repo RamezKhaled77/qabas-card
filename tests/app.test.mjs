@@ -6,6 +6,8 @@ import {
   ALL_CATEGORIES,
   buildCardUrlSearch,
   buildExportFilename,
+  buildShareText,
+  buildShareUrl,
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
   getUniqueCategories,
@@ -91,6 +93,25 @@ describe("URL card id helpers", () => {
   it("updates ?id= while preserving other query parameters", () => {
     assert.equal(buildCardUrlSearch("", 42), "?id=42");
     assert.equal(buildCardUrlSearch("?foo=bar&id=2", 42), "?foo=bar&id=42");
+  });
+
+  it("builds an absolute share URL preserving path, query, and hash", () => {
+    assert.equal(
+      buildShareUrl("https://example.com/qabas-card/?foo=bar#top", 42),
+      "https://example.com/qabas-card/?foo=bar&id=42#top",
+    );
+    assert.equal(
+      buildShareUrl("https://example.com/qabas-card/", 204),
+      "https://example.com/qabas-card/?id=204",
+    );
+  });
+
+  it("builds share/copy text with source and link", () => {
+    const card = { id: 1, category: "صبر", text: "نص", source: "مصدر" };
+    assert.equal(
+      buildShareText(card, "https://example.com/?id=1"),
+      "نص\nمصدر\nhttps://example.com/?id=1",
+    );
   });
 });
 
