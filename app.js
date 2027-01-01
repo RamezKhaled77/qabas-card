@@ -3,9 +3,11 @@ import {
   CARD_CREDIT_TEXT,
   FAVORITES_FILTER,
   buildCardAccessibleText,
+  buildCategoryOptionLabel,
   buildCardUrlSearch,
   buildDailyUrlSearch,
   buildExportFilename,
+  buildFilterResultText,
   buildShareText,
   buildSocialShareLinks,
   buildShareUrl,
@@ -324,8 +326,40 @@ function refreshFavoritesOption() {
     `option[value="${FAVORITES_FILTER}"]`,
   );
   if (option) {
-    option.textContent = `المفضلة (${favorites.length})`;
+    option.textContent = buildCategoryOptionLabel("المفضلة", favorites.length);
   }
+}
+
+function updateClearSearchButton() {
+  const btn = $("clearSearch");
+  const input = $("search");
+  if (!btn || !input) return;
+  btn.hidden = !input.value;
+}
+
+function updateFilterSummary() {
+  const el = $("filterResult");
+  if (!el) return;
+  if (!cards.length) {
+    el.textContent = "";
+    el.classList.remove("is-empty", "is-filtered");
+    return;
+  }
+  const isFiltered =
+    Boolean(searchQuery.trim()) || selectedCategory !== ALL_CATEGORIES;
+  const count = getCurrentPoolIndices().length;
+  el.textContent = buildFilterResultText({
+    total: cards.length,
+    count,
+    isFiltered,
+  });
+  el.classList.toggle("is-empty", count === 0);
+  el.classList.toggle("is-filtered", isFiltered && count > 0);
+}
+
+function refreshFilterUI() {
+  updateClearSearchButton();
+  updateFilterSummary();
 }
 
 function updateProgress() {
@@ -457,16 +491,25 @@ function populateCategories() {
   select.innerHTML = "";
   const allOption = document.createElement("option");
   allOption.value = ALL_CATEGORIES;
-  allOption.textContent = ALL_CATEGORIES;
+  allOption.textContent = buildCategoryOptionLabel(
+    ALL_CATEGORIES,
+    cards.length,
+  );
   select.appendChild(allOption);
   const favoritesOption = document.createElement("option");
   favoritesOption.value = FAVORITES_FILTER;
-  favoritesOption.textContent = `المفضلة (${favorites.length})`;
+  favoritesOption.textContent = buildCategoryOptionLabel(
+    "المفضلة",
+    favorites.length,
+  );
   select.appendChild(favoritesOption);
   for (const cat of categories) {
     const opt = document.createElement("option");
     opt.value = cat;
-    opt.textContent = cat;
+    opt.textContent = buildCategoryOptionLabel(
+      cat,
+      getPoolIndicesForCategory(cards, cat).length,
+    );
     select.appendChild(opt);
   }
   if (
@@ -479,6 +522,7 @@ function populateCategories() {
     keep("qabas-category", selectedCategory);
   }
   select.value = selectedCategory;
+  refreshFilterUI();
 }
 
 function getCurrentPoolIndices() {
@@ -554,22 +598,42 @@ if ($("arrowPrev")) $("arrowPrev").onclick = () => prevCard();
 $("category").onchange = () => {
   selectedCategory = $("category").value;
   keep("qabas-category", selectedCategory);
+  refreshFilterUI();
   nextCard();
 };
 $("search").oninput = () => {
   searchQuery = $("search").value;
+  refreshFilterUI();
 };
 $("search").onchange = () => {
   searchQuery = $("search").value;
+  refreshFilterUI();
   nextCard();
 };
 $("search").onkeydown = (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
     searchQuery = $("search").value;
+    refreshFilterUI();
     nextCard();
+  } else if (e.key === "Escape" && $("search").value) {
+    e.preventDefault();
+    $("search").value = "";
+    searchQuery = "";
+    refreshFilterUI();
   }
 };
+if ($("clearSearch")) {
+  $("clearSearch").onmousedown = (e) => e.preventDefault();
+  $("clearSearch").onclick = () => {
+    const input = $("search");
+    if (!input) return;
+    input.value = "";
+    searchQuery = "";
+    refreshFilterUI();
+    input.focus();
+  };
+}
 $("face").onchange = () => {
   face = $("face").value;
   keep("qabas-face", face);
@@ -606,6 +670,7 @@ $("favorite").onclick = () => {
   keep("qabas-favorites", JSON.stringify(favorites));
   updateFavoriteButton();
   refreshFavoritesOption();
+  refreshFilterUI();
   setNote(
     favorites.includes(cardId)
       ? "اتضاف الكارت للمفضلة"
@@ -851,6 +916,13 @@ document.addEventListener("keydown", (e) => {
     $("save").click();
   } else if (action === "copy") {
     copyCardText();
+  } else if (action === "focusSearch") {
+    const search = $("search");
+    if (search) {
+      e.preventDefault();
+      search.focus();
+      search.select();
+    }
   }
 });
 

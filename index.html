@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
-    <link rel="stylesheet" href="styles.css?v=17" />
+    <link rel="stylesheet" href="styles.css?v=18" />
   </head>
   <body>
     <header class="topbar">
@@ -190,15 +190,48 @@
                 <option value="الكل">الكل</option>
               </select>
             </label>
-            <label class="field">
-              <span>بحث</span>
-              <input
-                id="search"
-                type="search"
-                placeholder="ابحث في النص..."
-                autocomplete="off"
-              />
-            </label>
+            <div class="field search-field">
+              <label for="search">
+                <span>بحث</span>
+                <kbd class="kbd-hint" title="اضغط / للتركيز على البحث">/</kbd>
+              </label>
+              <div class="search-input-wrap">
+                <input
+                  id="search"
+                  type="search"
+                  placeholder="ابحث في النص..."
+                  autocomplete="off"
+                  aria-describedby="filterResult"
+                />
+                <button
+                  id="clearSearch"
+                  class="clear-search"
+                  type="button"
+                  aria-label="مسح البحث"
+                  title="مسح البحث"
+                  hidden
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <p
+              id="filterResult"
+              class="filter-result"
+              role="status"
+              aria-live="polite"
+            ></p>
             <button id="favorite" type="button" aria-pressed="false">
               ☆ أضف للمفضلة
             </button>
@@ -339,6 +372,6 @@
     </footer>
 
     <img id="preview" alt="صورة الكارت" hidden />
-    <script type="module" src="app.js?v=17"></script>
+    <script type="module" src="app.js?v=18"></script>
   </body>
 </html>

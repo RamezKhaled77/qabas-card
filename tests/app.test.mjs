@@ -9,8 +9,10 @@ import {
   FAVORITES_FILTER,
   buildCardAccessibleText,
   buildCardUrlSearch,
+  buildCategoryOptionLabel,
   buildDailyUrlSearch,
   buildExportFilename,
+  buildFilterResultText,
   buildShareText,
   buildShareUrl,
   buildSocialShareLinks,
@@ -360,6 +362,33 @@ describe("category and card-cycling helpers", () => {
   });
 });
 
+describe("search and filter UX helpers", () => {
+  it("labels category options with their card counts", () => {
+    assert.equal(buildCategoryOptionLabel("الكل", 247), "الكل (247)");
+    assert.equal(buildCategoryOptionLabel("المفضلة", 3), "المفضلة (3)");
+    assert.equal(buildCategoryOptionLabel("رزق", 0), "رزق (0)");
+  });
+
+  it("summarizes total and filtered result counts", () => {
+    assert.equal(
+      buildFilterResultText({ total: 247, count: 247, isFiltered: false }),
+      "إجمالي الكروت: 247",
+    );
+    assert.equal(
+      buildFilterResultText({ total: 247, count: 12, isFiltered: true }),
+      "النتايج: 12 من 247 كارت",
+    );
+    assert.equal(
+      buildFilterResultText({ total: 247, count: 0, isFiltered: true }),
+      "النتايج: 0 من 247 كارت",
+    );
+    assert.equal(
+      buildFilterResultText({ total: 0, count: 0, isFiltered: false }),
+      "مفيش كروت",
+    );
+  });
+});
+
 describe("theme and shortcut helpers", () => {
   it("resolves explicit theme preference over system setting", () => {
     assert.equal(resolveEffectiveTheme("dark", false), "dark");
@@ -374,10 +403,13 @@ describe("theme and shortcut helpers", () => {
     assert.equal(resolveShortcutAction({ key: "ArrowRight" }), "prev");
     assert.equal(resolveShortcutAction({ key: "s" }), "save");
     assert.equal(resolveShortcutAction({ key: "C" }), "copy");
+    assert.equal(resolveShortcutAction({ key: "/", code: "Slash" }), "focusSearch");
+    assert.equal(resolveShortcutAction({ key: "ظ", code: "Slash" }), "focusSearch");
     assert.equal(resolveShortcutAction({ key: "c", ctrlKey: true }), null);
     assert.equal(resolveShortcutAction({ key: "s", metaKey: true }), null);
     assert.equal(resolveShortcutAction({ key: " ", code: "Space", tagName: "SELECT" }), null);
     assert.equal(resolveShortcutAction({ key: "s", tagName: "input" }), null);
+    assert.equal(resolveShortcutAction({ key: "/", code: "Slash", tagName: "input" }), null);
     assert.equal(resolveShortcutAction({ key: "c", isContentEditable: true }), null);
   });
 
@@ -419,6 +451,8 @@ describe("index.html structure", () => {
       "cardLive",
       "category",
       "search",
+      "clearSearch",
+      "filterResult",
       "favorite",
       "face",
       "scale",
@@ -444,6 +478,20 @@ describe("index.html structure", () => {
     for (const look of ["classic", "green", "frame", "calm"]) {
       assert.ok(html.includes(`data-look="${look}"`));
     }
+  });
+
+  it("includes search clear control, result summary, and slash hint", async () => {
+    const html = await readFile("index.html", "utf8");
+    const clear = html.match(/<button\b[^>]*id="clearSearch"[\s\S]*?<\/button>/);
+    assert.ok(clear, "Missing clearSearch button");
+    assert.ok(clear[0].includes('type="button"'));
+    assert.ok(clear[0].includes('aria-label="مسح البحث"'));
+    assert.ok(clear[0].includes("hidden"));
+    assert.ok(html.includes('id="filterResult"'));
+    assert.ok(html.includes('role="status"'));
+    assert.ok(html.includes('aria-describedby="filterResult"'));
+    assert.ok(html.includes('class="kbd-hint"'));
+    assert.ok(html.includes("title=\"اضغط / للتركيز على البحث\""));
   });
 
   it("includes safe quick-share links for WhatsApp, Facebook, and Telegram", async () => {
