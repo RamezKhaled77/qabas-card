@@ -1,4 +1,4 @@
-const CACHE_NAME = "qabas-card-v2";
+const CACHE_NAME = "qabas-card-v3";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,25 @@ const SHELL_ASSETS = [
   "./lib/card-logic.mjs",
   "./data/cards.json",
   "./assets/qr-code.png",
+  "./assets/fonts/fonts.css",
+  "./assets/fonts/amiri-400-arabic.woff2",
+  "./assets/fonts/amiri-400-latin.woff2",
+  "./assets/fonts/amiri-700-arabic.woff2",
+  "./assets/fonts/amiri-700-latin.woff2",
+  "./assets/fonts/lalezar-400-arabic.woff2",
+  "./assets/fonts/lalezar-400-latin.woff2",
+  "./assets/fonts/rakkas-400-arabic.woff2",
+  "./assets/fonts/rakkas-400-latin.woff2",
+  "./assets/fonts/reem-kufi-400-arabic.woff2",
+  "./assets/fonts/reem-kufi-400-latin.woff2",
+  "./assets/fonts/scheherazade-new-400-arabic.woff2",
+  "./assets/fonts/scheherazade-new-400-latin.woff2",
+  "./assets/fonts/scheherazade-new-700-arabic.woff2",
+  "./assets/fonts/scheherazade-new-700-latin.woff2",
+  "./assets/fonts/tajawal-400-arabic.woff2",
+  "./assets/fonts/tajawal-400-latin.woff2",
+  "./assets/fonts/tajawal-700-arabic.woff2",
+  "./assets/fonts/tajawal-700-latin.woff2",
   "./manifest.webmanifest",
 ];
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { describe, it } from "node:test";
 
 import {
@@ -247,6 +248,26 @@ describe("theme and shortcut helpers", () => {
     assert.equal(swipe({ tagName: "BUTTON" }), null);
     assert.equal(swipe({ tagName: "input" }), null);
     assert.equal(swipe({ isContentEditable: true }), null);
+  });
+});
+
+describe("offline font assets", () => {
+  it("self-hosts all fonts and precaches them in the service worker", async () => {
+    const html = await readFile("index.html", "utf8");
+    assert.equal(html.includes("fonts.googleapis.com"), false);
+    assert.ok(html.includes('href="assets/fonts/fonts.css"'));
+
+    const fontsCss = await readFile("assets/fonts/fonts.css", "utf8");
+    const urls = [...fontsCss.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1]);
+    assert.ok(urls.length > 0);
+
+    const sw = await readFile("sw.js", "utf8");
+    for (const url of urls) {
+      await access(resolve("assets/fonts", url));
+      const relative = `./assets/fonts/${url.replace(/^\.\//, "")}`;
+      assert.ok(sw.includes(relative), `Service worker missing ${relative}`);
+    }
+    assert.ok(sw.includes("./assets/fonts/fonts.css"));
   });
 });
 
