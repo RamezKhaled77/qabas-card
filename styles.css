@@ -671,9 +671,18 @@ input[type="range"] {
   gap: 8px;
 }
 .actions-grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   min-height: 44px;
   padding: 10px 12px;
   font-size: 0.9rem;
+}
+.actions-grid button svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
 }
 .quick-share {
   margin-top: 12px;
@@ -897,6 +906,15 @@ input[type="range"] {
   .search-field .clear-search {
     width: 25px;
     left: 3px;
+  }
+  .actions-grid button {
+    gap: 5px;
+    padding: 9px 5px;
+    font-size: 0.84rem;
+  }
+  .actions-grid button svg {
+    width: 15px;
+    height: 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

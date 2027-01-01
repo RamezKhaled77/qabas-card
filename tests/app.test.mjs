@@ -480,6 +480,27 @@ describe("index.html structure", () => {
     }
   });
 
+  it("includes decorative icons for all save and share action buttons", async () => {
+    const html = await readFile("index.html", "utf8");
+    const actions = [
+      "save",
+      "copyImage",
+      "shareImage",
+      "share",
+      "copy",
+      "copyLink",
+    ];
+    for (const id of actions) {
+      const match = html.match(
+        new RegExp(`<button\\b[^>]*id="${id}"[\\s\\S]*?<\\/button>`),
+      );
+      assert.ok(match, `Missing action button ${id}`);
+      assert.ok(match[0].includes("<svg"), `Missing icon for ${id}`);
+      assert.ok(match[0].includes('aria-hidden="true"'));
+      assert.ok(match[0].includes("<span>"), `Missing label span for ${id}`);
+    }
+  });
+
   it("includes search clear control, result summary, and slash hint", async () => {
     const html = await readFile("index.html", "utf8");
     const clear = html.match(/<button\b[^>]*id="clearSearch"[\s\S]*?<\/button>/);

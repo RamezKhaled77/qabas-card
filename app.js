@@ -217,12 +217,14 @@ function paint(c) {
   x.font = "36px Tajawal, Tahoma";
   x.fillText(c.source, mid, srcY, maxW);
   x.font = "56px Rakkas, serif";
-  x.fillText("قبس", mid, showCredit ? foot - 34 : foot);
+  x.fillText("قبس", mid, foot);
   if (showCredit) {
     x.fillStyle = p.soft;
     x.font = "28px Tajawal, Tahoma";
     x.direction = "ltr";
-    x.fillText(CARD_CREDIT_TEXT, mid, foot + 8);
+    x.textAlign = "left";
+    x.fillText(CARD_CREDIT_TEXT, 66, foot + 8);
+    x.textAlign = "center";
     x.direction = "rtl";
   }
   cv.setAttribute("aria-label", buildCardAccessibleText(c));

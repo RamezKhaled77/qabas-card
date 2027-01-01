@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
-    <link rel="stylesheet" href="styles.css?v=18" />
+    <link rel="stylesheet" href="styles.css?v=19" />
   </head>
   <body>
     <header class="topbar">
@@ -244,12 +244,123 @@
       <h2 class="panel-title">الحفظ والمشاركة</h2>
       <div class="panel-body">
         <div class="actions-grid">
-          <button id="save" type="button">حفظ كصورة</button>
-          <button id="copyImage" type="button">نسخ الصورة</button>
-          <button id="shareImage" type="button">مشاركة الصورة</button>
-          <button id="share" type="button">مشاركة</button>
-          <button id="copy" type="button">نسخ النص</button>
-          <button id="copyLink" type="button">نسخ الرابط</button>
+          <button id="save" type="button">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            <span>حفظ كصورة</span>
+          </button>
+          <button id="copyImage" type="button">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path
+                d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+              />
+            </svg>
+            <span>نسخ الصورة</span>
+          </button>
+          <button id="shareImage" type="button">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 16V4" />
+              <path d="m8 8 4-4 4 4" />
+              <path
+                d="M20 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5"
+              />
+            </svg>
+            <span>مشاركة الصورة</span>
+          </button>
+          <button id="share" type="button">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
+            </svg>
+            <span>مشاركة</span>
+          </button>
+          <button id="copy" type="button">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+              />
+              <path d="M14 2v6h6" />
+              <path d="M8 13h8M8 17h5" />
+            </svg>
+            <span>نسخ النص</span>
+          </button>
+          <button id="copyLink" type="button">
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1.15 1.15"
+              />
+              <path
+                d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1.15-1.15"
+              />
+            </svg>
+            <span>نسخ الرابط</span>
+          </button>
         </div>
         <div class="quick-share" role="group" aria-label="مشاركة الكارت على">
           <p class="quick-share-title">أو شارك الكارت على</p>
@@ -372,6 +483,6 @@
     </footer>
 
     <img id="preview" alt="صورة الكارت" hidden />
-    <script type="module" src="app.js?v=18"></script>
+    <script type="module" src="app.js?v=19"></script>
   </body>
 </html>
