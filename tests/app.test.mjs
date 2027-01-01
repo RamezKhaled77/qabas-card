@@ -305,6 +305,18 @@ describe("index.html structure", () => {
     }
   });
 
+  it("links to the official Facebook page in a new tab safely", async () => {
+    const html = await readFile("index.html", "utf8");
+    const match = html.match(/<a\b[^>]*class="facebook-card"[\s\S]*?<\/a>/);
+    assert.ok(match, "Missing Facebook page link");
+    const link = match[0];
+    assert.ok(link.includes('href="https://www.facebook.com/qabas90"'));
+    assert.ok(link.includes('target="_blank"'));
+    assert.ok(link.includes('rel="noopener noreferrer"'));
+    assert.ok(link.includes('aria-label="تابعنا على فيسبوك'));
+    assert.ok(link.includes("تابعنا على فيسبوك"));
+  });
+
   it("keeps versioned shell asset URLs in sync with the service worker precache", async () => {
     const html = await readFile("index.html", "utf8");
     const sw = await readFile("sw.js", "utf8");
