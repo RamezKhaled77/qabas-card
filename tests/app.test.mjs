@@ -268,6 +268,41 @@ describe("theme and shortcut helpers", () => {
   });
 });
 
+describe("index.html structure", () => {
+  it("keeps all interactive element ids and option attributes intact", async () => {
+    const html = await readFile("index.html", "utf8");
+    const ids = [
+      "theme",
+      "progress",
+      "card",
+      "note",
+      "next",
+      "prev",
+      "category",
+      "search",
+      "favorite",
+      "face",
+      "scale",
+      "bold",
+      "save",
+      "shareImage",
+      "share",
+      "copy",
+      "copyLink",
+      "preview",
+    ];
+    for (const id of ids) {
+      assert.ok(html.includes(`id="${id}"`), `Missing id="${id}"`);
+    }
+    for (const size of ["post", "story", "square", "wide"]) {
+      assert.ok(html.includes(`data-size="${size}"`));
+    }
+    for (const look of ["classic", "green", "frame", "calm"]) {
+      assert.ok(html.includes(`data-look="${look}"`));
+    }
+  });
+});
+
 describe("offline font assets", () => {
   it("self-hosts all fonts and precaches them in the service worker", async () => {
     const html = await readFile("index.html", "utf8");
