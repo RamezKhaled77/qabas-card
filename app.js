@@ -5,6 +5,7 @@ import {
   buildCardUrlSearch,
   buildExportFilename,
   buildShareText,
+  buildSocialShareLinks,
   buildShareUrl,
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
@@ -379,6 +380,7 @@ function showCard(
     updateFavoriteButton();
     updateProgress();
     syncUrlCardId(cards[i].id);
+    updateShareLinks();
     $("note").classList.remove("error");
     $("note").setAttribute("role", "status");
     $("note").textContent = note;
@@ -555,6 +557,20 @@ function setNote(message, error = false) {
 
 function currentShareUrl() {
   return buildShareUrl(window.location.href, cards[i].id);
+}
+
+function updateShareLinks() {
+  if (!cards.length) return;
+  const links = buildSocialShareLinks(cards[i], currentShareUrl());
+  const targets = {
+    shareWhatsapp: links.whatsapp,
+    shareFacebook: links.facebook,
+    shareTelegram: links.telegram,
+  };
+  for (const [id, href] of Object.entries(targets)) {
+    const el = $(id);
+    if (el) el.href = href;
+  }
 }
 
 async function createCardBlob() {

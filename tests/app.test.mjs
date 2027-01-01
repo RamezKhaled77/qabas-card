@@ -11,6 +11,7 @@ import {
   buildExportFilename,
   buildShareText,
   buildShareUrl,
+  buildSocialShareLinks,
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
   getPoolIndicesForFavorites,
@@ -119,6 +120,46 @@ describe("URL card id helpers", () => {
     assert.equal(
       buildShareText(card, "https://example.com/?id=1"),
       "نص\nمصدر\nhttps://example.com/?id=1",
+    );
+  });
+});
+
+describe("social share links", () => {
+  const card = {
+    id: 7,
+    category: "صبر",
+    text: "نص الكارت",
+    source: "مصدر الكارت",
+  };
+  const url = "https://example.com/qabas-card/?id=7";
+
+  it("builds encoded WhatsApp, Facebook, and Telegram share URLs", () => {
+    const links = buildSocialShareLinks(card, url);
+    assert.equal(
+      links.whatsapp,
+      `https://wa.me/?text=${encodeURIComponent(`${card.text}\n${card.source}\n${url}`)}`,
+    );
+    assert.equal(
+      links.facebook,
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+    );
+    assert.equal(
+      links.telegram,
+      `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`${card.text}\n${card.source}`)}`,
+    );
+  });
+
+  it("preserves the card URL and quote when parsed back", () => {
+    const links = buildSocialShareLinks(card, url);
+    const telegram = new URL(links.telegram);
+    assert.equal(telegram.searchParams.get("url"), url);
+    assert.equal(telegram.searchParams.get("text"), `${card.text}\n${card.source}`);
+    const facebook = new URL(links.facebook);
+    assert.equal(facebook.searchParams.get("u"), url);
+    const whatsapp = new URL(links.whatsapp);
+    assert.equal(
+      whatsapp.searchParams.get("text"),
+      `${card.text}\n${card.source}\n${url}`,
     );
   });
 });
@@ -321,6 +362,9 @@ describe("index.html structure", () => {
       "share",
       "copy",
       "copyLink",
+      "shareWhatsapp",
+      "shareFacebook",
+      "shareTelegram",
       "preview",
     ];
     for (const id of ids) {
@@ -331,6 +375,16 @@ describe("index.html structure", () => {
     }
     for (const look of ["classic", "green", "frame", "calm"]) {
       assert.ok(html.includes(`data-look="${look}"`));
+    }
+  });
+
+  it("includes safe quick-share links for WhatsApp, Facebook, and Telegram", async () => {
+    const html = await readFile("index.html", "utf8");
+    for (const id of ["shareWhatsapp", "shareFacebook", "shareTelegram"]) {
+      const match = html.match(new RegExp(`<a\\b[^>]*id="${id}"[\\s\\S]*?<\\/a>`));
+      assert.ok(match, `Missing quick share link ${id}`);
+      assert.ok(match[0].includes('target="_blank"'));
+      assert.ok(match[0].includes('rel="noopener noreferrer"'));
     }
   });
 
