@@ -1,17 +1,20 @@
 import {
   ALL_CATEGORIES,
+  FAVORITES_FILTER,
   buildCardUrlSearch,
   buildExportFilename,
   buildShareText,
   buildShareUrl,
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
+  getPoolIndicesForFavorites,
   getUniqueCategories,
   normalizeSeenIds,
   pickNextCard,
   resolveEffectiveTheme,
   resolveShortcutAction,
   resolveSwipeAction,
+  toggleFavoriteId,
   wrapText,
 } from "./lib/card-logic.mjs";
 
@@ -113,6 +116,11 @@ try {
   rawSeen = JSON.parse(load("qabas-seen", "[]"));
 } catch (e) {}
 let seen = Array.isArray(rawSeen) ? rawSeen : [];
+let rawFavorites = [];
+try {
+  rawFavorites = JSON.parse(load("qabas-favorites", "[]"));
+} catch (e) {}
+let favorites = Array.isArray(rawFavorites) ? rawFavorites : [];
 if (window.claude && window.claude.use)
   window.claude
     .use("downloads")
@@ -265,12 +273,32 @@ function syncUrlCardId(cardId) {
   } catch (e) {}
 }
 
+function updateFavoriteButton() {
+  const btn = $("favorite");
+  if (!btn || !cards.length) return;
+  const isFavorite = favorites.includes(cards[i].id);
+  btn.setAttribute("aria-pressed", String(isFavorite));
+  btn.textContent = isFavorite ? "★ في المفضلة" : "☆ أضف للمفضلة";
+}
+
+function refreshFavoritesOption() {
+  const select = $("category");
+  if (!select) return;
+  const option = select.querySelector(
+    `option[value="${FAVORITES_FILTER}"]`,
+  );
+  if (option) {
+    option.textContent = `المفضلة (${favorites.length})`;
+  }
+}
+
 function showCard(index, { pushHistory = true, note = "" } = {}) {
   i = index;
   if (pushHistory && cardHistory[cardHistory.length - 1] !== i) {
     cardHistory.push(i);
   }
   updateHistoryButtons();
+  updateFavoriteButton();
   syncUrlCardId(cards[i].id);
   $("note").classList.remove("error");
   $("note").setAttribute("role", "status");
@@ -287,6 +315,10 @@ function populateCategories() {
   allOption.value = ALL_CATEGORIES;
   allOption.textContent = ALL_CATEGORIES;
   select.appendChild(allOption);
+  const favoritesOption = document.createElement("option");
+  favoritesOption.value = FAVORITES_FILTER;
+  favoritesOption.textContent = `المفضلة (${favorites.length})`;
+  select.appendChild(favoritesOption);
   for (const cat of categories) {
     const opt = document.createElement("option");
     opt.value = cat;
@@ -294,8 +326,10 @@ function populateCategories() {
     select.appendChild(opt);
   }
   if (
-    selectedCategory !== ALL_CATEGORIES &&
-    !categories.includes(selectedCategory)
+    (selectedCategory === FAVORITES_FILTER && favorites.length === 0) ||
+    (selectedCategory !== ALL_CATEGORIES &&
+      selectedCategory !== FAVORITES_FILTER &&
+      !categories.includes(selectedCategory))
   ) {
     selectedCategory = ALL_CATEGORIES;
     keep("qabas-category", selectedCategory);
@@ -305,9 +339,19 @@ function populateCategories() {
 
 function nextCard() {
   if (!cards.length) return;
-  let poolIndices = getPoolIndicesForCategory(cards, selectedCategory);
+  let poolIndices =
+    selectedCategory === FAVORITES_FILTER
+      ? getPoolIndicesForFavorites(cards, favorites)
+      : getPoolIndicesForCategory(cards, selectedCategory);
   if (!poolIndices.length) {
+    if (selectedCategory === FAVORITES_FILTER) {
+      setNote("مفيش كروت في المفضلة لسه، اضغط ☆ أضف للمفضلة على أي كارت");
+      return;
+    }
     selectedCategory = ALL_CATEGORIES;
+    keep("qabas-category", selectedCategory);
+    const select = $("category");
+    if (select) select.value = selectedCategory;
     poolIndices = getPoolIndicesForCategory(cards, selectedCategory);
   }
   const { index, nextSeenIds, restarted } = pickNextCard({
@@ -317,10 +361,12 @@ function nextCard() {
   });
   seen = nextSeenIds;
   keep("qabas-seen", JSON.stringify(seen));
+  const poolName =
+    selectedCategory === FAVORITES_FILTER ? "المفضلة" : selectedCategory;
   const restartMessage =
     selectedCategory === ALL_CATEGORIES
       ? "شفت كل الكروت، وبدأنا لفة جديدة"
-      : `شفت كل كروت «${selectedCategory}»، وبدأنا لفة جديدة`;
+      : `شفت كل كروت «${poolName}»، وبدأنا لفة جديدة`;
   showCard(index, { note: restarted ? restartMessage : "" });
 }
 
@@ -358,6 +404,19 @@ $("theme").onclick = () => {
   themePref = getEffectiveTheme() === "dark" ? "light" : "dark";
   keep("qabas-theme", themePref);
   applyTheme();
+};
+$("favorite").onclick = () => {
+  if (!cards.length) return;
+  const cardId = cards[i].id;
+  favorites = toggleFavoriteId(favorites, cardId);
+  keep("qabas-favorites", JSON.stringify(favorites));
+  updateFavoriteButton();
+  refreshFavoritesOption();
+  setNote(
+    favorites.includes(cardId)
+      ? "اتضاف الكارت للمفضلة"
+      : "اتشال الكارت من المفضلة",
+  );
 };
 
 function setNote(message, error = false) {
@@ -578,6 +637,8 @@ async function init() {
     cards = data;
     const validIds = new Set(cards.map((c) => c.id));
     seen = normalizeSeenIds(seen, validIds);
+    favorites = normalizeSeenIds(favorites, validIds);
+    keep("qabas-favorites", JSON.stringify(favorites));
     populateCategories();
     const linkedIndex = findCardIndexByIdParam(cards, window.location.search);
     if (linkedIndex >= 0) {

@@ -4,18 +4,21 @@ import { describe, it } from "node:test";
 
 import {
   ALL_CATEGORIES,
+  FAVORITES_FILTER,
   buildCardUrlSearch,
   buildExportFilename,
   buildShareText,
   buildShareUrl,
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
+  getPoolIndicesForFavorites,
   getUniqueCategories,
   normalizeSeenIds,
   pickNextCard,
   resolveEffectiveTheme,
   resolveShortcutAction,
   resolveSwipeAction,
+  toggleFavoriteId,
   wrapText,
 } from "../lib/card-logic.mjs";
 
@@ -191,6 +194,19 @@ describe("category and card-cycling helpers", () => {
     assert.equal(step.restarted, true);
     assert.equal(sample[step.index].id, 2);
     assert.deepEqual(step.nextSeenIds, [2]);
+  });
+
+  it("builds pool indices for favorites in card order", () => {
+    assert.deepEqual(getPoolIndicesForFavorites(sample, [3, 1]), [0, 2]);
+    assert.deepEqual(getPoolIndicesForFavorites(sample, [999]), []);
+    assert.deepEqual(getPoolIndicesForFavorites(sample, []), []);
+    assert.equal(typeof FAVORITES_FILTER, "string");
+  });
+
+  it("toggles favorite ids without duplicates", () => {
+    assert.deepEqual(toggleFavoriteId([], 2), [2]);
+    assert.deepEqual(toggleFavoriteId([2, 4], 3), [2, 4, 3]);
+    assert.deepEqual(toggleFavoriteId([2, 4, 3], 4), [2, 3]);
   });
 });
 
