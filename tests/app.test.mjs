@@ -13,7 +13,9 @@ import {
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
   getPoolIndicesForFavorites,
+  getPoolIndicesForSearch,
   getUniqueCategories,
+  normalizeSearchText,
   normalizeSeenIds,
   pickNextCard,
   resolveEffectiveTheme,
@@ -208,6 +210,21 @@ describe("category and card-cycling helpers", () => {
     assert.deepEqual(toggleFavoriteId([], 2), [2]);
     assert.deepEqual(toggleFavoriteId([2, 4], 3), [2, 4, 3]);
     assert.deepEqual(toggleFavoriteId([2, 4, 3], 4), [2, 3]);
+  });
+
+  it("searches cards across text, source, and category ignoring Arabic diacritics", () => {
+    const searchSample = [
+      { id: 1, category: "صبر", text: "الَّذِينَ آمَنُوا", source: "سورة البقرة" },
+      { id: 2, category: "دعاء", text: "رَبِّ اغْفِرْ لِي", source: "حديث" },
+      { id: 3, category: "رزق", text: "وَمَن يَتَّقِ اللَّهَ", source: "سورة الطلاق" },
+    ];
+    assert.equal(normalizeSearchText(" الَّذِينَ  آمَنُوا "), "الذين امنوا");
+    assert.deepEqual(getPoolIndicesForSearch(searchSample, "الذين امنوا"), [0]);
+    assert.deepEqual(getPoolIndicesForSearch(searchSample, "البقرة"), [0]);
+    assert.deepEqual(getPoolIndicesForSearch(searchSample, "دعاء"), [1]);
+    assert.deepEqual(getPoolIndicesForSearch(searchSample, "الطلاق"), [2]);
+    assert.deepEqual(getPoolIndicesForSearch(searchSample, "غير موجود"), []);
+    assert.deepEqual(getPoolIndicesForSearch(searchSample, "   "), [0, 1, 2]);
   });
 });
 

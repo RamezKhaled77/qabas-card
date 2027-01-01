@@ -8,6 +8,7 @@ import {
   findCardIndexByIdParam,
   getPoolIndicesForCategory,
   getPoolIndicesForFavorites,
+  getPoolIndicesForSearch,
   getUniqueCategories,
   normalizeSeenIds,
   pickNextCard,
@@ -121,6 +122,7 @@ try {
   rawFavorites = JSON.parse(load("qabas-favorites", "[]"));
 } catch (e) {}
 let favorites = Array.isArray(rawFavorites) ? rawFavorites : [];
+let searchQuery = "";
 if (window.claude && window.claude.use)
   window.claude
     .use("downloads")
@@ -292,6 +294,17 @@ function refreshFavoritesOption() {
   }
 }
 
+function updateProgress() {
+  const el = $("progress");
+  if (!el) return;
+  if (!cards.length) {
+    el.textContent = "";
+    return;
+  }
+  const seenCount = Math.min(seen.length, cards.length);
+  el.textContent = `ظهرت ${seenCount} من ${cards.length}`;
+}
+
 function showCard(index, { pushHistory = true, note = "" } = {}) {
   i = index;
   if (pushHistory && cardHistory[cardHistory.length - 1] !== i) {
@@ -299,6 +312,7 @@ function showCard(index, { pushHistory = true, note = "" } = {}) {
   }
   updateHistoryButtons();
   updateFavoriteButton();
+  updateProgress();
   syncUrlCardId(cards[i].id);
   $("note").classList.remove("error");
   $("note").setAttribute("role", "status");
@@ -337,22 +351,37 @@ function populateCategories() {
   select.value = selectedCategory;
 }
 
-function nextCard() {
-  if (!cards.length) return;
-  let poolIndices =
+function getCurrentPoolIndices() {
+  const basePool =
     selectedCategory === FAVORITES_FILTER
       ? getPoolIndicesForFavorites(cards, favorites)
       : getPoolIndicesForCategory(cards, selectedCategory);
+  if (!searchQuery.trim()) return basePool;
+  const searchSet = new Set(getPoolIndicesForSearch(cards, searchQuery));
+  return basePool.filter((idx) => searchSet.has(idx));
+}
+
+function nextCard() {
+  if (!cards.length) return;
+  if (
+    selectedCategory === FAVORITES_FILTER &&
+    !getPoolIndicesForFavorites(cards, favorites).length
+  ) {
+    setNote("مفيش كروت في المفضلة لسه، اضغط ☆ أضف للمفضلة على أي كارت");
+    return;
+  }
+  const hasSearch = searchQuery.trim().length > 0;
+  let poolIndices = getCurrentPoolIndices();
+  if (!poolIndices.length && hasSearch) {
+    setNote(`مفيش نتايج للبحث «${searchQuery.trim()}»، جرّب كلمة تانية`, true);
+    return;
+  }
   if (!poolIndices.length) {
-    if (selectedCategory === FAVORITES_FILTER) {
-      setNote("مفيش كروت في المفضلة لسه، اضغط ☆ أضف للمفضلة على أي كارت");
-      return;
-    }
     selectedCategory = ALL_CATEGORIES;
     keep("qabas-category", selectedCategory);
     const select = $("category");
     if (select) select.value = selectedCategory;
-    poolIndices = getPoolIndicesForCategory(cards, selectedCategory);
+    poolIndices = getCurrentPoolIndices();
   }
   const { index, nextSeenIds, restarted } = pickNextCard({
     cards,
@@ -363,8 +392,9 @@ function nextCard() {
   keep("qabas-seen", JSON.stringify(seen));
   const poolName =
     selectedCategory === FAVORITES_FILTER ? "المفضلة" : selectedCategory;
-  const restartMessage =
-    selectedCategory === ALL_CATEGORIES
+  const restartMessage = hasSearch
+    ? "شفت كل نتايج البحث، وبدأنا لفة جديدة"
+    : selectedCategory === ALL_CATEGORIES
       ? "شفت كل الكروت، وبدأنا لفة جديدة"
       : `شفت كل كروت «${poolName}»، وبدأنا لفة جديدة`;
   showCard(index, { note: restarted ? restartMessage : "" });
@@ -383,6 +413,20 @@ $("category").onchange = () => {
   selectedCategory = $("category").value;
   keep("qabas-category", selectedCategory);
   nextCard();
+};
+$("search").oninput = () => {
+  searchQuery = $("search").value;
+};
+$("search").onchange = () => {
+  searchQuery = $("search").value;
+  nextCard();
+};
+$("search").onkeydown = (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    searchQuery = $("search").value;
+    nextCard();
+  }
 };
 $("face").onchange = () => {
   face = $("face").value;
@@ -623,6 +667,56 @@ function showLoadError(err) {
       ? "تعذّر تحميل الكروت من data/cards.json. افتح الصفحة من خلال سيرفر محلي وجرّب تاني."
       : "تعذّر تحميل الكروت من data/cards.json. اتأكد إن الملف موجود وجرّب تحدّث الصفحة.";
 }
+
+let lastCardsRefreshCheck = Date.now();
+
+async function refreshCards() {
+  if (!cards.length) return;
+  try {
+    const res = await fetch("data/cards.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!Array.isArray(data) || !data.length) return;
+    if (JSON.stringify(data) === JSON.stringify(cards)) return;
+
+    const currentId = cards[i] && cards[i].id;
+    const historyIds = cardHistory
+      .map((idx) => cards[idx] && cards[idx].id)
+      .filter((id) => Number.isInteger(id));
+    cards = data;
+    const validIds = new Set(cards.map((c) => c.id));
+    seen = normalizeSeenIds(seen, validIds);
+    keep("qabas-seen", JSON.stringify(seen));
+    favorites = normalizeSeenIds(favorites, validIds);
+    keep("qabas-favorites", JSON.stringify(favorites));
+    populateCategories();
+    cardHistory = historyIds
+      .map((id) => cards.findIndex((c) => c.id === id))
+      .filter((idx) => idx >= 0);
+    const currentIndex = currentId
+      ? cards.findIndex((c) => c.id === currentId)
+      : -1;
+    if (currentIndex >= 0) {
+      showCard(currentIndex, { pushHistory: false, note: "تم تحديث الكروت" });
+    } else {
+      cardHistory = [];
+      nextCard();
+    }
+  } catch (e) {}
+}
+
+function maybeRefreshCards() {
+  const now = Date.now();
+  if (now - lastCardsRefreshCheck < 15000) return;
+  lastCardsRefreshCheck = now;
+  refreshCards();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) maybeRefreshCards();
+});
+window.addEventListener("focus", maybeRefreshCards);
+window.addEventListener("pageshow", maybeRefreshCards);
 
 async function init() {
   press("look", look);

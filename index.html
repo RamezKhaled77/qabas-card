@@ -19,6 +19,7 @@
   <body>
     <header class="topbar">
       <h1>قَبَسٌ</h1>
+      <span id="progress" class="progress" aria-live="polite"></span>
       <button id="theme" type="button" aria-label="تبديل المظهر">وضع ليلي</button>
     </header>
     <canvas id="card" role="img"></canvas>
@@ -58,6 +59,13 @@
       <button id="favorite" type="button" aria-pressed="false">
         ☆ أضف للمفضلة
       </button>
+      <label
+        >بحث
+        <input
+          id="search"
+          type="search"
+          placeholder="كلمة في النص أو المصدر"
+      /></label>
     </div>
     <nav>
       <button id="next">كارت تاني</button>
