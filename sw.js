@@ -1,9 +1,9 @@
-const CACHE_NAME = "qabas-card-v9";
+const CACHE_NAME = "qabas-card-v10";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=10",
+  "./app.js?v=10",
   "./lib/card-logic.mjs",
   "./data/cards.json",
   "./assets/fonts/fonts.css",
@@ -88,7 +88,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static shell assets.
+  // Network-first for app shell code/styles so HTML and assets never go out of sync.
+  const networkFirstPaths = ["/styles.css", "/app.js", "/lib/card-logic.mjs"];
+  if (networkFirstPaths.some((path) => url.pathname.endsWith(path))) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request)),
+    );
+    return;
+  }
+
+  // Cache-first with background refresh for the remaining static assets.
   event.respondWith(
     caches.match(request).then((cached) => {
       const network = fetch(request)

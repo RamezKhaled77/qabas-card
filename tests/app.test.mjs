@@ -304,6 +304,17 @@ describe("index.html structure", () => {
       assert.ok(html.includes(`data-look="${look}"`));
     }
   });
+
+  it("keeps versioned shell asset URLs in sync with the service worker precache", async () => {
+    const html = await readFile("index.html", "utf8");
+    const sw = await readFile("sw.js", "utf8");
+    const css = html.match(/href="(styles\.css\?v=[^"]+)"/);
+    const js = html.match(/src="(app\.js\?v=[^"]+)"/);
+    assert.ok(css, "styles.css must be referenced with a cache-busting version");
+    assert.ok(js, "app.js must be referenced with a cache-busting version");
+    assert.ok(sw.includes(`"./${css[1]}"`), `SW missing ./${css[1]}`);
+    assert.ok(sw.includes(`"./${js[1]}"`), `SW missing ./${js[1]}`);
+  });
 });
 
 describe("offline font assets", () => {
