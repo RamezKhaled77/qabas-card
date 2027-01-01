@@ -11,6 +11,7 @@ import {
   pickNextCard,
   resolveEffectiveTheme,
   resolveShortcutAction,
+  resolveSwipeAction,
   wrapText,
 } from "./lib/card-logic.mjs";
 
@@ -479,6 +480,55 @@ $("share").onclick = async () => {
   }
   await copyCardText();
 };
+
+let swipeStart = null;
+
+document.addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length !== 1) {
+      swipeStart = null;
+      return;
+    }
+    const t = e.touches[0];
+    swipeStart = {
+      x: t.clientX,
+      y: t.clientY,
+      target: e.target,
+    };
+  },
+  { passive: true },
+);
+
+document.addEventListener(
+  "touchend",
+  (e) => {
+    if (!swipeStart || !e.changedTouches.length) return;
+    const start = swipeStart;
+    swipeStart = null;
+    const t = e.changedTouches[0];
+    const target = start.target || {};
+    const action = resolveSwipeAction({
+      startX: start.x,
+      startY: start.y,
+      endX: t.clientX,
+      endY: t.clientY,
+      tagName: target.tagName || "",
+      isContentEditable: Boolean(target.isContentEditable),
+    });
+    if (!action) return;
+    if (action === "next") {
+      nextCard();
+    } else if (action === "prev") {
+      prevCard();
+    }
+  },
+  { passive: true },
+);
+
+document.addEventListener("touchcancel", () => {
+  swipeStart = null;
+});
 
 document.addEventListener("keydown", (e) => {
   const action = resolveShortcutAction({

@@ -15,6 +15,7 @@ import {
   pickNextCard,
   resolveEffectiveTheme,
   resolveShortcutAction,
+  resolveSwipeAction,
   wrapText,
 } from "../lib/card-logic.mjs";
 
@@ -212,6 +213,24 @@ describe("theme and shortcut helpers", () => {
     assert.equal(resolveShortcutAction({ key: " ", code: "Space", tagName: "SELECT" }), null);
     assert.equal(resolveShortcutAction({ key: "s", tagName: "input" }), null);
     assert.equal(resolveShortcutAction({ key: "c", isContentEditable: true }), null);
+  });
+
+  it("maps horizontal swipes to next/prev and ignores other gestures", () => {
+    const swipe = (overrides = {}) =>
+      resolveSwipeAction({
+        startX: 200,
+        startY: 200,
+        endX: 100,
+        endY: 210,
+        ...overrides,
+      });
+    assert.equal(swipe(), "next");
+    assert.equal(swipe({ endX: 300 }), "prev");
+    assert.equal(swipe({ endX: 170 }), null);
+    assert.equal(swipe({ endX: 100, endY: 400 }), null);
+    assert.equal(swipe({ tagName: "BUTTON" }), null);
+    assert.equal(swipe({ tagName: "input" }), null);
+    assert.equal(swipe({ isContentEditable: true }), null);
   });
 });
 
