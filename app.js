@@ -1,6 +1,7 @@
 import {
   ALL_CATEGORIES,
   FAVORITES_FILTER,
+  buildCardAccessibleText,
   buildCardUrlSearch,
   buildExportFilename,
   buildShareText,
@@ -204,10 +205,13 @@ function paint(c) {
   x.fillText(c.source, mid, srcY, maxW);
   x.font = "56px Rakkas, serif";
   x.fillText("قبس", mid, foot);
-  cv.setAttribute(
-    "aria-label",
-    c.category + ": " + c.text + " " + c.source,
-  );
+  cv.setAttribute("aria-label", buildCardAccessibleText(c));
+}
+
+function announceCard(card) {
+  const live = $("cardLive");
+  if (!live || !card) return;
+  live.textContent = "الكارت الحالي — " + buildCardAccessibleText(card);
 }
 
 async function render() {
@@ -378,6 +382,7 @@ function showCard(
     $("note").setAttribute("role", "status");
     $("note").textContent = note;
     render();
+    announceCard(cards[i]);
   };
   if (direction) {
     animateCardSwap(direction, applyChange);

@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   ALL_CATEGORIES,
   FAVORITES_FILTER,
+  buildCardAccessibleText,
   buildCardUrlSearch,
   buildExportFilename,
   buildShareText,
@@ -118,6 +119,30 @@ describe("URL card id helpers", () => {
     assert.equal(
       buildShareText(card, "https://example.com/?id=1"),
       "نص\nمصدر\nhttps://example.com/?id=1",
+    );
+  });
+});
+
+describe("accessible card text", () => {
+  it("includes category, card text, and source with clear labels", () => {
+    assert.equal(
+      buildCardAccessibleText({
+        category: "دعاء",
+        text: "اللهم اغفر لي",
+        source: "صحيح مسلم",
+      }),
+      "دعاء: اللهم اغفر لي. المصدر: صحيح مسلم",
+    );
+  });
+
+  it("omits the category prefix when the category is empty or missing", () => {
+    assert.equal(
+      buildCardAccessibleText({ text: "نص", source: "مصدر" }),
+      "نص. المصدر: مصدر",
+    );
+    assert.equal(
+      buildCardAccessibleText({ category: "  ", text: " نص ", source: " مصدر " }),
+      "نص. المصدر: مصدر",
     );
   });
 });
@@ -281,6 +306,7 @@ describe("index.html structure", () => {
       "arrowNext",
       "arrowPrev",
       "swipeHint",
+      "cardLive",
       "category",
       "search",
       "favorite",
@@ -303,6 +329,16 @@ describe("index.html structure", () => {
     for (const look of ["classic", "green", "frame", "calm"]) {
       assert.ok(html.includes(`data-look="${look}"`));
     }
+  });
+
+  it("has a polite live region for announcing the current card", async () => {
+    const html = await readFile("index.html", "utf8");
+    const live = html.match(/<[^>]*id="cardLive"[^>]*>/);
+    assert.ok(live, "Missing cardLive live region");
+    assert.ok(live[0].includes('aria-live="polite"'));
+    assert.ok(live[0].includes('aria-atomic="true"'));
+    assert.ok(live[0].includes('class="sr-only"'));
+    assert.ok(html.includes('id="note" role="status"'));
   });
 
   it("links to the official Facebook page in a new tab safely", async () => {
