@@ -314,6 +314,7 @@ describe("index.html structure", () => {
       "scale",
       "bold",
       "save",
+      "copyImage",
       "shareImage",
       "share",
       "copy",

@@ -597,6 +597,33 @@ async function saveCardImage() {
   setNote("اضغط مطولاً على الصورة اللي تحت واحفظها");
 }
 
+let copyingImage = false;
+async function copyCardImage() {
+  if (!cards.length || copyingImage) return;
+  if (
+    !navigator.clipboard ||
+    !navigator.clipboard.write ||
+    typeof ClipboardItem === "undefined"
+  ) {
+    setNote("نسخ الصورة مش مدعوم في المتصفح ده، استخدم «حفظ كصورة»", true);
+    return;
+  }
+  copyingImage = true;
+  try {
+    const blob = await createCardBlob();
+    if (!blob) {
+      setNote("تعذّر إنشاء صورة الكارت، جرّب تاني", true);
+      return;
+    }
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    setNote("اتنسخت صورة الكارت");
+  } catch (e) {
+    setNote("تعذّر نسخ الصورة، جرّب «حفظ كصورة»", true);
+  } finally {
+    copyingImage = false;
+  }
+}
+
 async function shareCardImage() {
   if (!cards.length) return;
   const blob = await createCardBlob();
@@ -647,6 +674,7 @@ async function copyCardLink() {
 }
 
 $("save").onclick = saveCardImage;
+$("copyImage").onclick = copyCardImage;
 $("shareImage").onclick = shareCardImage;
 $("copy").onclick = copyCardText;
 $("copyLink").onclick = copyCardLink;

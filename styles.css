@@ -473,11 +473,6 @@ input[type="range"] {
   padding: 10px 12px;
   font-size: 0.9rem;
 }
-#copyLink {
-  grid-column: 1 / -1;
-  width: 50%;
-  justify-self: center;
-}
 .site-footer {
   width: 100%;
   max-width: 640px;
@@ -582,9 +577,6 @@ input[type="range"] {
   }
   .controls {
     grid-template-columns: 1fr;
-  }
-  #copyLink {
-    width: 70%;
   }
   .card-stage {
     flex-wrap: wrap;
