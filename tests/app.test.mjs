@@ -524,12 +524,19 @@ describe("index.html structure", () => {
 
   it("includes safe quick-share links for WhatsApp, Facebook, and Telegram", async () => {
     const html = await readFile("index.html", "utf8");
-    for (const id of ["shareWhatsapp", "shareFacebook", "shareTelegram"]) {
+    const platforms = {
+      shareWhatsapp: "whatsapp",
+      shareFacebook: "facebook",
+      shareTelegram: "telegram",
+    };
+    for (const [id, platform] of Object.entries(platforms)) {
       const match = html.match(new RegExp(`<a\\b[^>]*id="${id}"[\\s\\S]*?<\\/a>`));
       assert.ok(match, `Missing quick share link ${id}`);
       assert.ok(match[0].includes('target="_blank"'));
       assert.ok(match[0].includes('rel="noopener noreferrer"'));
+      assert.ok(match[0].includes(`data-share-platform="${platform}"`));
     }
+    assert.ok(html.includes("أو شارك صورة الكارت على"));
   });
 
   it("has a polite live region for announcing the current card", async () => {

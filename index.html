@@ -12,11 +12,26 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#1e5b4b" />
+    <meta
+      name="description"
+      content="كارت قبس: آية أو حديث أو دعاء بمصدره، جاهز للحفظ والمشاركة كصورة."
+    />
+    <meta property="og:site_name" content="قبس" />
+    <meta property="og:title" content="كارت قبس" />
+    <meta
+      property="og:description"
+      content="آية أو حديث أو دعاء بمصدره، جاهز للحفظ والمشاركة كصورة."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://ramezkhaled77.github.io/qabas-card/assets/icons/icon-512.png"
+    />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/png" href="assets/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
     <link rel="stylesheet" href="assets/fonts/fonts.css" />
-    <link rel="stylesheet" href="styles.css?v=20" />
+    <link rel="stylesheet" href="styles.css?v=21" />
   </head>
   <body>
     <header class="topbar">
@@ -304,16 +319,21 @@
             <span>نسخ الرابط</span>
           </button>
         </div>
-        <div class="quick-share" role="group" aria-label="مشاركة الكارت على">
-          <p class="quick-share-title">أو شارك الكارت على</p>
+        <div
+          class="quick-share"
+          role="group"
+          aria-label="مشاركة صورة الكارت على"
+        >
+          <p class="quick-share-title">أو شارك صورة الكارت على</p>
           <div class="quick-share-grid">
             <a
               id="shareWhatsapp"
               class="share-link share-whatsapp"
+              data-share-platform="whatsapp"
               href="#"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="مشاركة الكارت على واتساب (يفتح في تبويب جديد)"
+              aria-label="مشاركة صورة الكارت على واتساب"
             >
               <svg
                 width="17"
@@ -331,10 +351,11 @@
             <a
               id="shareFacebook"
               class="share-link share-facebook"
+              data-share-platform="facebook"
               href="#"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="مشاركة الكارت على فيسبوك (يفتح في تبويب جديد)"
+              aria-label="مشاركة صورة الكارت على فيسبوك"
             >
               <svg
                 width="17"
@@ -352,10 +373,11 @@
             <a
               id="shareTelegram"
               class="share-link share-telegram"
+              data-share-platform="telegram"
               href="#"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="مشاركة الكارت على تيليجرام (يفتح في تبويب جديد)"
+              aria-label="مشاركة صورة الكارت على تيليجرام"
             >
               <svg
                 width="17"
@@ -425,6 +447,6 @@
     </footer>
 
     <img id="preview" alt="صورة الكارت" hidden />
-    <script type="module" src="app.js?v=20"></script>
+    <script type="module" src="app.js?v=21"></script>
   </body>
 </html>

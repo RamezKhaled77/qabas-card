@@ -696,6 +696,12 @@ function currentShareUrl() {
   return buildShareUrl(window.location.href, cards[i].id);
 }
 
+const SHARE_PLATFORM_LABELS = {
+  whatsapp: "واتساب",
+  facebook: "فيسبوك",
+  telegram: "تيليجرام",
+};
+
 function updateShareLinks() {
   if (!cards.length) return;
   const links = buildSocialShareLinks(cards[i], currentShareUrl());
@@ -714,6 +720,128 @@ async function createCardBlob() {
   if (!cards.length) return null;
   return await new Promise((r) => $("card").toBlob(r, "image/png"));
 }
+
+function downloadCardBlob(blob, filename) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+function canShareCardFiles() {
+  if (
+    typeof File === "undefined" ||
+    typeof navigator.share !== "function" ||
+    typeof navigator.canShare !== "function"
+  ) {
+    return false;
+  }
+  try {
+    return navigator.canShare({
+      files: [new File(["x"], "qabas.png", { type: "image/png" })],
+    });
+  } catch (e) {
+    return false;
+  }
+}
+
+async function prepareShareFallback() {
+  if (!cards.length) return;
+  const card = cards[i];
+  const blob = await createCardBlob();
+  let downloaded = false;
+  if (blob) {
+    downloadCardBlob(blob, buildExportFilename(card.id, size));
+    downloaded = true;
+  }
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(
+      buildShareText(card, currentShareUrl()),
+    );
+    copied = true;
+  } catch (e) {}
+  if (downloaded && copied) {
+    setNote("نزّلنا صورة الكارت ونسخنا النص — ارفقهم في الرسالة أو البوست");
+  } else if (downloaded) {
+    setNote("نزّلنا صورة الكارت — ارفقها في الرسالة أو البوست");
+  } else if (copied) {
+    setNote("نسخنا النص، لكن تعذّر تجهيز الصورة — جرّب «حفظ كصورة»");
+  } else {
+    setNote("تعذّر تجهيز صورة الكارت، جرّب «حفظ كصورة»", true);
+  }
+}
+
+async function shareCardImage(platform = "") {
+  if (!cards.length) return;
+  const card = cards[i];
+  const label = SHARE_PLATFORM_LABELS[platform] || "";
+  const blob = await createCardBlob();
+  if (!blob) {
+    setNote("تعذّر إنشاء صورة الكارت، جرّب تاني", true);
+    return;
+  }
+  const file = new File([blob], buildExportFilename(card.id, size), {
+    type: "image/png",
+  });
+  if (
+    typeof navigator.share !== "function" ||
+    typeof navigator.canShare !== "function" ||
+    !navigator.canShare({ files: [file] })
+  ) {
+    await prepareShareFallback();
+    return;
+  }
+  try {
+    setNote(
+      label
+        ? `جاري مشاركة صورة الكارت على ${label}`
+        : "جاري مشاركة صورة الكارت",
+    );
+    await navigator.share({
+      files: [file],
+      title: "قبس",
+      text: buildShareText(card, currentShareUrl()),
+    });
+    setNote("تم تجهيز صورة الكارت للمشاركة");
+  } catch (e) {
+    if (e.name === "AbortError") {
+      setNote("");
+      return;
+    }
+    await prepareShareFallback();
+  }
+}
+
+function bindQuickShareLink(id, platform) {
+  const link = $(id);
+  if (!link) return;
+  link.addEventListener("click", (e) => {
+    if (!cards.length) {
+      e.preventDefault();
+      return;
+    }
+    if (canShareCardFiles()) {
+      e.preventDefault();
+      shareCardImage(platform);
+      return;
+    }
+    // Fallback when native file sharing is unavailable: open the platform
+    // without sharing the bare site link, and prepare the card image + text.
+    if (platform === "facebook") {
+      e.preventDefault();
+      window.open("https://www.facebook.com/", "_blank", "noopener,noreferrer");
+    }
+    prepareShareFallback();
+  });
+}
+
+bindQuickShareLink("shareWhatsapp", "whatsapp");
+bindQuickShareLink("shareFacebook", "facebook");
+bindQuickShareLink("shareTelegram", "telegram");
 
 async function saveCardImage() {
   if (!cards.length) return;
@@ -734,13 +862,7 @@ async function saveCardImage() {
     } catch (e) {}
   }
   if (!window.claude) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    downloadCardBlob(blob, filename);
     setNote("لو الصورة مانزلتش، اضغط مطولاً على اللي تحت واحفظها");
     $("preview").src = cv.toDataURL("image/png");
     $("preview").hidden = false;
